@@ -1,0 +1,492 @@
+/* QuantLab — core: router, api, tips, toast, dialogs, progress, shared widgets */
+"use strict";
+
+export const QL = {
+  models: [], ps: [], teach: null, hw: null,
+  archCache: {},
+  route: "start",
+};
+
+/* ---------------- api ---------------- */
+
+export async function api(path, opts = {}) {
+  const r = await fetch(path, {
+    headers: { "Content-Type": "application/json" },
+    ...opts,
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  });
+  let data = null;
+  try { data = await r.json(); } catch (e) { /* empty */ }
+  if (!r.ok) {
+    const msg = (data && (data.error || data.detail)) || `HTTP ${r.status}`;
+    throw new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
+  }
+  return data;
+}
+
+export const get = (p) => api(p);
+export const post = (p, body) => api(p, { method: "POST", body });
+
+/* NDJSON stream reader (POST /api/gen/stream) */
+export async function apiStream(path, body, onChunk, signal) {
+  const r = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body), signal,
+  });
+  if (!r.ok || !r.body) {
+    let data = null;
+    try { data = await r.json(); } catch (e) {}
+    throw new Error((data && data.error) || `HTTP ${r.status}`);
+  }
+  const reader = r.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream: true });
+    let nl;
+    while ((nl = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, nl).trim();
+      buf = buf.slice(nl + 1);
+      if (!line) continue;
+      try { onChunk(JSON.parse(line)); } catch (e) {}
+    }
+  }
+  if (buf.trim()) { try { onChunk(JSON.parse(buf)); } catch (e) {} }
+}
+
+/* ---------------- dom helpers ---------------- */
+
+export function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g,
+    c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+export function h(html) {
+  const t = document.createElement("template");
+  t.innerHTML = html.trim();
+  return t.content.firstElementChild;
+}
+
+export function svgEl(tag, attrs = {}) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+}
+
+export function debounce(fn, ms) {
+  let t = null;
+  return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); };
+}
+
+/* ---------------- fmt ---------------- */
+
+export const fmt = {
+  gb: (x) => x == null ? "?" : (x >= 10 ? x.toFixed(1) : x.toFixed(2)) + " GiB",
+  gbS: (x) => x == null ? "?" : x.toFixed(1) + " GB",
+  num: (x) => x == null ? "?" : Number(x).toLocaleString("en-US"),
+  big: (x) => {
+    if (x == null) return "?";
+    if (x >= 1e9) return (x / 1e9).toFixed(x >= 1e10 ? 0 : 1) + "B";
+    if (x >= 1e6) return (x / 1e6).toFixed(x >= 1e8 ? 0 : 1) + "M";
+    if (x >= 1e3) return (x / 1e3).toFixed(0) + "k";
+    return String(x);
+  },
+  ctx: (x) => x ? (x >= 1024 ? Math.round(x / 1024) + "k" : String(x)) : "?",
+  pct: (x) => x == null ? "?" : x.toFixed(0) + "%",
+  s: (x) => x == null ? "?" : x.toFixed(2) + " s",
+};
+
+/* ---------------- toast ---------------- */
+
+let toastTimer = null;
+export function toast(msg, cls = "") {
+  let t = document.getElementById("toast");
+  if (!t) {
+    t = h(`<div id="toast" class="toast"></div>`);
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.className = "toast in " + cls;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("in"), 3400);
+}
+
+/* ---------------- tooltip (delegate, sieve-style) ---------------- */
+
+(function initTip() {
+  const tip = h(`<div id="tip" class="hidden"></div>`);
+  document.addEventListener("DOMContentLoaded", () => document.body.appendChild(tip));
+  if (document.body) document.body.appendChild(tip);
+  let cur = null;
+  document.addEventListener("mouseover", (e) => {
+    const t = e.target.closest("[data-tip]");
+    if (t === cur) return;
+    cur = t;
+    if (!t) { tip.classList.add("hidden"); return; }
+    tip.textContent = t.getAttribute("data-tip");
+    tip.classList.remove("hidden");
+  });
+  document.addEventListener("mousemove", (e) => {
+    if (!cur) return;
+    const w = tip.offsetWidth, hh = tip.offsetHeight;
+    let x = e.clientX + 14, y = e.clientY + 16;
+    if (x + w > innerWidth - 8) x = e.clientX - w - 10;
+    if (y + hh > innerHeight - 8) y = e.clientY - hh - 10;
+    tip.style.left = x + "px"; tip.style.top = y + "px";
+  });
+  document.addEventListener("mouseout", (e) => {
+    if (cur && !e.relatedTarget?.closest?.("[data-tip]")) {
+      cur = null; tip.classList.add("hidden");
+    }
+  });
+})();
+
+/* ---------------- dialogs ---------------- */
+
+export function dlg(title, bodyHtml, buttons = [{ label: "ok", cls: "primary" }]) {
+  return new Promise((resolve) => {
+    const ovl = h(`<div class="ovl"><div class="dlg">
+      <div class="dlg-t">${esc(title)}</div>
+      <div class="dlg-b">${bodyHtml}</div>
+      <div class="dlg-a"></div></div></div>`);
+    const a = ovl.querySelector(".dlg-a");
+    buttons.forEach((b, i) => {
+      const btn = h(`<button class="${b.cls || ""}">${esc(b.label)}</button>`);
+      btn.onclick = () => { ovl.remove(); resolve(b.value ?? i); };
+      a.appendChild(btn);
+    });
+    ovl.addEventListener("mousedown", (e) => {
+      if (e.target === ovl) { ovl.remove(); resolve(-1); }
+    });
+    document.body.appendChild(ovl);
+  });
+}
+
+export const confirmDlg = (title, body, go = "do it") =>
+  dlg(title, body, [
+    { label: "cancel", value: false },
+    { label: go, cls: "go", value: true },
+  ]);
+
+/* ---------------- progress (quests) ---------------- */
+
+export const QUESTS = {
+  start:    ["peek", "chat", "met"],
+  tokens:   ["sliced", "guessed", "realids"],
+  neuron:   ["played", "gate", "lit"],
+  grow:     ["trained", "xor_fail", "xor_win"],
+  anatomy:  ["toured", "quantized", "kvd"],
+  generate: ["streamed", "seeded", "cooked", "fooled"],
+  hardware: ["mapped", "loaded", "measured"],
+};
+
+export const QUEST_TEXT = {
+  start:    { peek: "look inside a model file", chat: "chat with a local model", met: "see the speedometer" },
+  tokens:   { sliced: "slice text into tokens", guessed: "watch the model guess", realids: "see real token ids" },
+  neuron:   { played: "tune a neuron's weights", gate: "build an AND gate", lit: "make it fire" },
+  grow:     { trained: "train a network", xor_fail: "watch a tiny net fail", xor_win: "grow it until it wins" },
+  anatomy:  { toured: "tour a real transformer", quantized: "shrink a weight", kvd: "size a KV cache" },
+  generate: { streamed: "watch tokens being born", seeded: "prove determinism", cooked: "crank the temperature", fooled: "watch it hallucinate" },
+  hardware: { mapped: "map your machine", loaded: "load a model for real", measured: "measure the VRAM cost" },
+};
+
+const PROG_KEY = "qlab_progress_v1";
+
+function _progRead() {
+  try { return JSON.parse(localStorage.getItem(PROG_KEY) || "{}"); }
+  catch (e) { return {}; }
+}
+function _progWrite(p) { localStorage.setItem(PROG_KEY, JSON.stringify(p)); }
+
+export const PROG = {
+  has: (tab, q) => !!_progRead()[tab + ":" + q],
+  mark(tab, q, silent = false) {
+    const p = _progRead();
+    const k = tab + ":" + q;
+    if (p[k]) return;
+    p[k] = Date.now();
+    _progWrite(p);
+    paintNav();
+    paintQuests(tab);
+    if (!silent) toast(`quest done — ${QUEST_TEXT[tab]?.[q] || q}`);
+    if (allDone()) setTimeout(() => celebrate(), 600);
+  },
+  tabDone: (tab) => (QUESTS[tab] || []).filter(q => PROG.has(tab, q)),
+  all: () => _progRead(),
+};
+
+function allDone() {
+  return Object.keys(QUESTS).every(t => PROG.tabDone(t).length === QUESTS[t].length);
+}
+
+let celebrated = false;
+function celebrate() {
+  if (celebrated) return;
+  celebrated = true;
+  dlg("You unmagicked it ✦",
+    `<p>You ran the whole path — from "it's a magic brain in a box" to
+     "it's a file of numbers run through matrix multiplication on my GPU".</p>
+     <p>That's the whole secret. The rest is scale.</p>`,
+    [{ label: "stay curious", cls: "primary" }]);
+}
+
+export function paintQuests(tab) {
+  document.querySelectorAll(`.quest[data-quest]`).forEach(q => {
+    const id = q.getAttribute("data-quest");
+    q.classList.toggle("done", PROG.has(tab, id));
+  });
+}
+
+export function paintNav() {
+  let done = 0, total = 0;
+  for (const [tab, qs] of Object.entries(QUESTS)) {
+    total += qs.length;
+    done += PROG.tabDone(tab).length;
+    const el = document.querySelector(`nav a[data-nav="${tab}"] .nav-q`);
+    if (el) {
+      const n = PROG.tabDone(tab).length;
+      el.className = "nav-q" + (n === qs.length ? " done" : n > 0 ? " some" : "");
+    }
+  }
+  const np = document.getElementById("nav-prog");
+  if (np) np.innerHTML = `<b>${done}</b>/${total} quests`;
+}
+
+/* ---------------- shared widgets ---------------- */
+
+export function labHead(tab, level, title, sub) {
+  const quests = (QUESTS[tab] || []).map(q =>
+    `<span class="quest" data-quest="${q}" data-tip="quest: ${esc(QUEST_TEXT[tab][q])}">${esc(QUEST_TEXT[tab][q])}</span>`).join("");
+  return `<div class="lab-head">
+    <div class="crumbs"><h1>${esc(title)}</h1><span class="lvl">${esc(level)}</span></div>
+    <div class="lab-sub">${sub}</div>
+    <div class="quests">${quests}</div>
+  </div>`;
+}
+
+export function nextUp(tab, label) {
+  return `<div class="next-up"><a href="#/${tab}">next: ${esc(label)} <span class="arr">→</span></a></div>`;
+}
+
+export function modelPick(id, opts = {}) {
+  const ms = QL.models;
+  const sel = `<select id="${id}" class="mpick">${ms.map(m =>
+    `<option value="${esc(m.name)}" ${m.name === (opts.value || QL.teach) ? "selected" : ""}>${esc(m.name)} (${fmt.gbS(m.size_gb)}${m.loaded ? ", loaded" : ""})</option>`).join("")}</select>`;
+  return sel;
+}
+
+export function metricsStrip(m) {
+  if (!m) return "";
+  const parts = [];
+  if (m.tok_per_s != null) parts.push(`<span class="good"><b>${m.tok_per_s}</b> tok/s</span>`);
+  if (m.prompt_tokens) parts.push(`<span><b>${m.prompt_tokens}</b> prompt tok</span>`);
+  if (m.gen_tokens) parts.push(`<span><b>${m.gen_tokens}</b> gen tok</span>`);
+  if (m.load_s) parts.push(`<span><b>${fmt.s(m.load_s)}</b> load</span>`);
+  if (m.gen_s != null) parts.push(`<span><b>${fmt.s(m.gen_s)}</b> gen</span>`);
+  if (m.done_reason) parts.push(`<span>stop: <b>${esc(m.done_reason)}</b></span>`);
+  return `<div class="mstrip">${parts.join("")}</div>`;
+}
+
+export function probBars(topList, max = 8) {
+  /* topList: [{token, logprob}] → normalize to probabilities */
+  const rows = (topList || []).slice(0, max).map(t => ({
+    tok: t.token ?? "", p: Math.exp(t.logprob ?? -20),
+  }));
+  if (!rows.length) return `<div class="dim" style="font-size:11px">no alternatives reported</div>`;
+  return `<div class="pbars">${rows.map((r, i) => `
+    <div class="pbar${i === 0 ? " top1" : ""}">
+      <span class="pt">${esc(r.tok) || "⟨eot⟩"}</span>
+      <span class="ptr"><i style="width:${Math.max(0.5, r.p * 100)}%"></i></span>
+      <span class="pv">${(r.p * 100).toFixed(1)}%</span>
+    </div>`).join("")}</div>`;
+}
+
+export async function refreshModels() {
+  try {
+    const d = await get("/api/models");
+    QL.ollamaUp = !d.error;
+    QL.models = d.models || [];
+    QL.ps = d.ps || [];
+    QL.teach = d.teach_model || (QL.models[0] && QL.models[0].name);
+  } catch (e) {
+    QL.ollamaUp = false;
+    throw e;
+  }
+  return QL;
+}
+
+export async function getArch(name) {
+  const k = name;
+  if (!QL.archCache[k]) {
+    QL.archCache[k] = await get(`/api/models/${encodeURIComponent(name)}/arch`);
+  }
+  return QL.archCache[k];
+}
+
+export async function journal(tab, kind, data) {
+  try { await post("/api/journal", { tab, kind, data }); } catch (e) {}
+}
+
+/* ollama-down / empty-library guard for experiments */
+export function ollamaGuard() {
+  if (QL.models.length) return "";
+  if (QL.ollamaUp === false) {
+    return `<div class="notice warn">Ollama isn't reachable — experiments are asleep.
+      Start <code>ollama serve</code> and refresh.</div>`;
+  }
+  /* up but no models — offer a starter pull */
+  return `<div class="notice">Ollama is running but has <b>no models yet</b> —
+    the lab needs one to play with.<br>
+    <button class="primary" data-pull="smollm2:135m" style="margin-top:10px">
+      pull smollm2:135m — 0.3 GB, the perfect first model</button>
+    <div class="dim" style="font-size:10.5px;margin-top:6px" id="pull-status">
+      downloads from ollama.com once, then lives on your disk forever</div></div>`;
+}
+
+/* keyboard support for clickable chips (tabindex set at template sites) */
+document.addEventListener("keydown", (e) => {
+  if ((e.key === "Enter" || e.key === " ") &&
+      e.target.classList?.contains("pick") &&
+      e.target.classList.contains("chip")) {
+    e.preventDefault(); e.target.click();
+  }
+});
+
+/* delegated pull-button handler (works inside guards anywhere) */
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-pull]");
+  if (!b || b.disabled) return;
+  const name = b.dataset.pull;
+  b.disabled = true;
+  b.textContent = `pulling ${name}…`;
+  post("/api/models/pull", { name }).catch(e => {
+    b.disabled = false; b.textContent = `pull ${name}`; toast(e.message, "err");
+  });
+});
+
+/* ---------------- events (SSE) ---------------- */
+
+const listeners = new Set();
+export function onEvent(fn) {
+  listeners.add(fn);
+  return () => listeners.delete(fn);
+}
+(function startSSE() {
+  let es = null;
+  const open = () => {
+    es = new EventSource("/api/events");
+    es.onmessage = (e) => {
+      let ev = null;
+      try { ev = JSON.parse(e.data); } catch (err) {}
+      if (ev) listeners.forEach(fn => { try { fn(ev); } catch (err) {} });
+    };
+    es.onerror = () => { es.close(); setTimeout(open, 4000); };
+  };
+  if (document.readyState !== "loading") open();
+  else document.addEventListener("DOMContentLoaded", open);
+})();
+
+/* pull-button progress (must register after `listeners` exists) */
+onEvent((ev) => {
+  if (ev.kind !== "pull") return;
+  const b = document.querySelector(`[data-pull="${CSS.escape(ev.name)}"]`);
+  const st = document.getElementById("pull-status");
+  if (ev.status === "done") {
+    if (b) { b.textContent = `✓ ${ev.name} is on your disk`; b.classList.add("ok"); }
+    if (st) st.innerHTML = "refresh the tab — your experiments are awake now";
+    refreshModels().catch(() => {});
+    toast(`${ev.name} pulled — ready for experiments`);
+  } else if (ev.status === "error") {
+    if (b) { b.disabled = false; b.textContent = `pull ${ev.name} — retry`; }
+    if (st) st.textContent = ev.error || "pull failed";
+  } else if (b && ev.pct != null) {
+    b.textContent = `pulling ${ev.name} — ${ev.pct}%`;
+    if (st && ev.total_gb) st.textContent = `${ev.done_gb}/${ev.total_gb} GB`;
+  }
+});
+
+/* ---------------- router ---------------- */
+
+const ROUTES = {
+  start:    () => import("./t_start.js"),
+  tokens:   () => import("./t_tokens.js"),
+  neuron:   () => import("./t_neuron.js"),
+  grow:     () => import("./t_grow.js"),
+  anatomy:  () => import("./t_anatomy.js"),
+  generate: () => import("./t_generate.js"),
+  hardware: () => import("./t_hardware.js"),
+};
+
+let currentCleanup = null;
+export function cleanup(fn) { currentCleanup = fn; }
+
+async function route() {
+  const hash = (location.hash || "#/start").replace(/^#\/?/, "").split("?")[0];
+  const tab = ROUTES[hash] ? hash : "start";
+  QL.route = tab;
+  document.querySelectorAll("nav a[data-nav]").forEach(a =>
+    a.classList.toggle("active", a.dataset.nav === tab));
+  const app = document.getElementById("app");
+  if (currentCleanup) { try { currentCleanup(); } catch (e) {} currentCleanup = null; }
+  app.innerHTML = `<div class="loading">loading…</div>`;
+  try {
+    const mod = await ROUTES[tab]();
+    app.innerHTML = "";
+    await mod.default(app);
+    paintQuests(tab);
+  } catch (e) {
+    app.innerHTML = `<div class="lab"><div class="lab-inner">
+      <div class="notice warn">tab failed to load: ${esc(e.message || e)}</div></div></div>`;
+    console.error(e);
+  }
+}
+
+/* ---------------- boot ---------------- */
+
+async function pollStatus() {
+  const el = document.getElementById("ollama-status");
+  try {
+    const h = await get("/api/health");
+    QL.version = h.version;
+    if (el) {
+      el.className = "nav-right " + (h.ollama ? "ok" : "down");
+      el.textContent = h.ollama ? `ollama ${h.ollama}` : "ollama down";
+      el.title = h.ollama ? `ollama ${h.ollama} — local model server` : "ollama unreachable";
+    }
+  } catch (e) {
+    if (el) { el.className = "nav-right down"; el.textContent = "api down"; }
+  }
+}
+
+function about() {
+  dlg("QuantLab", `
+    <div style="text-align:center">
+      <div class="ab-t">Unmagic AI</div>
+      <div class="ab-s">v${esc(QL.version || "?")} — part of the quant_* suite</div>
+      <div class="ab-s" style="margin-top:10px;text-align:left">
+        Kids think AI is magic. Adults think it's a brain. It's neither —
+        it's a file of numbers, run through matrix multiplication,
+        inside a program called ollama, on your GPU. This lab proves it,
+        one experiment at a time.</div>
+      <div class="ab-c">siblings: quant_fit (sizing) · quant_flow (agents) · quant_sieve (bench)</div>
+    </div>`, [{ label: "back to the lab", cls: "primary" }]);
+}
+
+async function boot() {
+  document.getElementById("nav-about")?.addEventListener("click", about);
+  paintNav();
+  pollStatus();
+  setInterval(pollStatus, 9000);
+  try { await refreshModels(); } catch (e) { /* ollama down — tabs handle */ }
+  window.addEventListener("hashchange", route);
+  route();
+  // periodic ps refresh so "loaded" dots stay true
+  setInterval(async () => {
+    try { await refreshModels(); } catch (e) {}
+  }, 20000);
+}
+
+boot();
