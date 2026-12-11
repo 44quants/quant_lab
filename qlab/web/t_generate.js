@@ -47,8 +47,11 @@ export default async function render(root) {
       <div class="col-5" style="display:flex;flex-direction:column;gap:12px">
         <div class="card learn">
           <h2>reading the dice</h2>
-          <p>After each pass the model holds a probability for <b>every</b>
-          token in its vocabulary. <b>Temperature</b> reshapes that
+          <p>After each pass the model holds a raw score (<i>logit</i>) for
+          <b>every</b> token in its vocabulary; <b>softmax</b> — e<sup>score</sup>
+          normalized over all tokens — turns them into probabilities that sum
+          to 1. The bars under a produced token are those probabilities.
+          <b>Temperature</b> reshapes that
           distribution: <span class="w">0 = always take the argmax</span>
           (boring, deterministic), <span class="w">>1 = flatten</span> (wilder
           picks). <b>top_p</b> throws away the long tail.</p>

@@ -74,6 +74,11 @@ export default async function render(root) {
         (a row of numbers meaning "what this chunk smells like").</p>
         <p>That's why "how many r's in strawberry" trips chatbots — the model
         never sees letters, only chunks like <span class="w">"straw" + "berry"</span>.</p>
+        <p class="dim">Those embedding vectors aren't arbitrary — training
+        arranged them so meaning becomes <b>geometry</b>: the classic result is
+        that <span class="w">"king" − "man" + "woman" ≈ "queen"</span>. Arithmetic
+        on word-meaning — no symbol table, no dictionary, just directions in
+        number-space.</p>
       </div>
 
       <div class="card col-5 exp">

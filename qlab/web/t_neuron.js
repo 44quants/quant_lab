@@ -56,13 +56,18 @@ export default async function render(root) {
 
         <div class="card learn">
           <h2>scale check</h2>
-          <p>This page: <b>1</b> neuron, <b>4</b> numbers you control.</p>
+          <p>This page: <b>1</b> neuron, <b>4</b> learnable numbers
+          (3 weights + 1 bias) — the x's are data, not the neuron.</p>
           ${params ? `<p>${esc(teach)}: <b>${fmt.num(params)}</b> parameters —
-          the same kind of numbers, ${fmt.big(params)}× more of them, and zero of
-          them set by hand.</p>` : `<p>Your smallest local model still holds
-          <b>hundreds of millions</b> of these numbers.</p>`}
+          the same kind of numbers, <b>${fmt.big(params / 4)}×</b> more of them,
+          and zero of them set by hand.</p>` : `<p>Your smallest local model
+          still holds <b>hundreds of millions</b> of these numbers.</p>`}
+          <p class="dim">Fun fact: this one neuron can build AND, OR, NAND —
+          but <b>never XOR</b> (one straight line can't split it). That failure
+          is the entire reason networks have <b>layers</b>.</p>
           <p class="dim">Next tab: instead of tuning weights by hand like a
-          caveman, you'll <b>grow</b> them automatically.</p>
+          caveman, you'll <b>grow</b> them automatically — and hit that XOR
+          wall for real.</p>
         </div>
       </div>
     </div>

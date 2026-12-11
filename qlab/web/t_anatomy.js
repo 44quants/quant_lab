@@ -192,12 +192,18 @@ export default async function render(root) {
     gb.addEventListener("click", () => {
       selBlock = "detail"; drawAnatomy();
       detail.innerHTML = `<div class="learn" style="margin-top:10px">
-        <b>Attention</b>: every position looks back at earlier tokens and asks
-        "who's relevant to me?" — <b>${a.heads} heads</b> do this in parallel
+        <b>Attention</b>: every position looks back at earlier tokens
+        (<i>earlier only</i> — it may never peek ahead; prediction is
+        left-to-right) and asks "who's relevant to me?" —
+        <b>${a.heads} heads</b> do this in parallel
         with different tastes${a.kv_heads < a.heads ? ` (only <b>${a.kv_heads}
         KV heads</b> store the notes — grouped-query attention, a VRAM saver)` : ""}.
         <b>Feed-forward</b>: a dense little network (the neurons from the
-        previous tabs) that transforms each position's vector.</div>`;
+        previous tabs) that transforms each position's vector.<br>
+        Around each part sits a <b>residual connection</b> — the signal also
+        flows around the block unchanged, so early layers' work never gets
+        washed out over ${a.layers} passes — plus <b>normalization</b>, which
+        keeps the numbers in a sane range.</div>`;
       PROG.mark("anatomy", "toured");
     });
     svg.appendChild(gb);
