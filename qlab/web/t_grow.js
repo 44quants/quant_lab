@@ -23,15 +23,17 @@ export default async function render(root) {
     <div class="lab-grid">
       <div class="card col-7 exp">
         <h3><span class="exp-tag real">REAL</span> the garden</h3>
-        <div class="exp-hint">Colored regions = what the net predicts. Dots = the
-          data it's shown. Press <b>train</b> and watch the boundary bend into
-          shape — that bending <i>is</i> learning.</div>
+        <div class="exp-hint">Colored regions = what the net predicts. <b>Filled
+          dots</b> = data it trains on; <b>hollow dots</b> = a test set it never
+          sees — the honest exam. Press <b>train</b> and watch the boundary bend
+          into shape — that bending <i>is</i> learning.</div>
         <div class="grow-wrap">
           <div class="grow-stage">
             <canvas id="cv" width="440" height="440"></canvas>
             <div class="pt-legend">
               <span><i style="background:var(--accent)"></i>class 1</span>
               <span><i style="background:var(--pink)"></i>class 0</span>
+              <span data-tip="hollow dots are the TEST set — the net never trains on them. Honest score = test accuracy."><i style="background:none;border:1.5px solid var(--fg);border-radius:50%"></i>test</span>
               <span id="gstats" style="margin-left:auto"></span>
             </div>
           </div>
@@ -50,6 +52,7 @@ export default async function render(root) {
             <div class="ctl-row"><label>learn rate</label>
               <input id="lr" type="range" min="0.02" max="2" step="0.02" value="0.5">
               <span class="val" id="lr-v">0.5</span></div>
+            <div class="dim" id="lr-note" style="font-size:10.5px;min-height:14px"></div>
             <div class="ctl-row"><label>activation</label>
               <select id="act"><option>tanh</option><option>relu</option><option>sigmoid</option></select></div>
             <div class="btn-row">
@@ -67,10 +70,15 @@ export default async function render(root) {
           <h2>what you just watched</h2>
           <p><b>Forward:</b> each point's (x, y) goes in, the net guesses class
           0 or 1. <b>Measure:</b> compare the guess with the true label —
-          that's the <span class="w">loss</span>. <b>Nudge:</b> every weight
+          that's the <span class="w">loss</span> (here: <i>cross-entropy</i>,
+          the same loss real classifiers use). <b>Nudge:</b> every weight
           gets adjusted a hair in the direction that would have lowered the
           loss (<span class="w">backpropagation</span> — a clever way to share
           the blame fairly). Repeat a few thousand times.</p>
+          <p class="dim">Each step here is one <b>epoch</b> — a pass over the
+          whole training set at once. Real training instead uses
+          <b>mini-batches</b>: small random handfuls per step, because the
+          full set never fits in memory (and noisy steps escape ruts better).</p>
           <div class="big-q">The boundary you see is not drawn by anyone. It
           emerges from the weight numbers — and every one of those numbers was
           found by the loop, not designed.</div>
@@ -87,6 +95,14 @@ export default async function render(root) {
             (6+ neurons) and watch it win. <b>Capacity matters</b> — this is why
             models keep getting bigger.</div>
         </div>
+        <div class="card exp">
+          <h3><span class="exp-tag sim">PUZZLE</span> the memorizer</h3>
+          <div class="exp-hint">Pick <b>spiral</b>, crank hidden neurons to
+            <b>16</b> and layers to <b>3</b>, then train long. Train accuracy
+            hits ~100% while <b>test accuracy lags</b> — the net memorized the
+            dots instead of finding the rule. That gap is <b>overfitting</b>,
+            the #1 enemy of every real model.</div>
+        </div>
       </div>
     </div>
     ${nextUp("anatomy", "Anatomy — inside a real language model")}
@@ -94,6 +110,12 @@ export default async function render(root) {
 
   /* ---------------- state ---------------- */
   let data = makeData("blobs");
+  let train = [], test = [];
+  function splitData() {   /* deterministic 70/30 hold-out */
+    train = data.filter((_, i) => i % 10 >= 3);
+    test = data.filter((_, i) => i % 10 < 3);
+  }
+  splitData();
   let net = new MLP([2, 6, 1], "tanh");
   let epochs = 0, running = false, raf = 0, losses = [];
   const cv = root.querySelector("#cv");
@@ -122,17 +144,25 @@ export default async function render(root) {
       }
     }
     offctx.putImageData(img, 0, 0);
-    ctx.imageSmoothingEnabled = false;
+    ctx.imageSmoothingEnabled = true;
     ctx.drawImage(off, 0, 0, cv.width, cv.height);
-    /* points */
+    /* points — filled = train, hollow = test set the net never sees */
     const W = cv.width, H = cv.height;
-    for (const p of data) {
+    for (const p of train) {
       const px = (p.x[0] + 1) / 2 * W, py = (1 - p.x[1]) / 2 * H;
       ctx.beginPath();
       ctx.arc(px, py, 3.2, 0, 7);
       ctx.fillStyle = p.y ? "#5eead4" : "#f472b6";
       ctx.fill();
       ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+    for (const p of test) {
+      const px = (p.x[0] + 1) / 2 * W, py = (1 - p.x[1]) / 2 * H;
+      ctx.beginPath();
+      ctx.arc(px, py, 3.6, 0, 7);
+      ctx.strokeStyle = p.y ? "#5eead4" : "#f472b6";
+      ctx.lineWidth = 1.6;
       ctx.stroke();
     }
   }
@@ -159,9 +189,15 @@ export default async function render(root) {
   }
 
   function stats() {
-    const acc = net.accuracy(data);
+    const acc = net.accuracy(train);
+    const accTe = net.accuracy(test);
+    const gap = acc - accTe;
     root.querySelector("#gstats").innerHTML =
-      `epoch <b class="acc">${epochs}</b> · acc <b class="acc">${(acc * 100).toFixed(0)}%</b>`;
+      `epoch <b class="acc">${epochs}</b> · acc <b class="acc">${(acc * 100).toFixed(0)}%</b>
+       train / <b class="${accTe > 0.89 ? "acc" : "dim"}">${(accTe * 100).toFixed(0)}%</b>
+       <span data-tip="accuracy on points the net never trained on">test</span>
+       ${gap > 0.08 && epochs > 300 ? `<span class="dim"
+         data-tip="train ≫ test = it drew the dots, not the rule">— overfitting</span>` : ""}`;
     const tm = QL.models.find(m => m.name === QL.teach) || QL.models[0];
     const pnum = tm && tm.param_size ? parseSize(tm.param_size) : 0;
     root.querySelector("#paramline").innerHTML = tm && pnum
@@ -182,7 +218,7 @@ export default async function render(root) {
 
   function steps(n) {
     for (let i = 0; i < n; i++) {
-      losses.push(net.trainStep(data, +root.querySelector("#lr").value));
+      losses.push(net.trainStep(train, +root.querySelector("#lr").value));
       epochs++;
     }
     if (losses.length > 6000) losses = losses.slice(-3000);
@@ -214,15 +250,21 @@ export default async function render(root) {
   root.querySelector("#b-step").addEventListener("click", () => steps(50));
   root.querySelector("#b-reset").addEventListener("click", rebuild);
   root.querySelector("#b-data").addEventListener("click", () => {
-    data = makeData(root.querySelector("#dset").value); rebuild();
+    data = makeData(root.querySelector("#dset").value); splitData(); rebuild();
   });
   root.querySelector("#dset").addEventListener("change", () => {
-    data = makeData(root.querySelector("#dset").value); rebuild();
+    data = makeData(root.querySelector("#dset").value); splitData(); rebuild();
   });
   for (const [id, vid] of [["nhid", "nhid-v"], ["nlay", "nlay-v"], ["lr", "lr-v"]]) {
     root.querySelector("#" + id).addEventListener("input", e => {
       root.querySelector("#" + vid).textContent = e.target.value;
-      if (id !== "lr") rebuild();
+      if (id === "lr") {
+        root.querySelector("#lr-note").textContent = +e.target.value > 1.4
+          ? "careful — steps this big overshoot; watch the loss bounce instead of falling"
+          : +e.target.value < 0.1
+            ? "steps this small learn at a crawl — patience required"
+            : "";
+      } else rebuild();
     });
   }
   root.querySelector("#act").addEventListener("change", rebuild);
