@@ -1,0 +1,232 @@
+/* Tab 4 — Grow: train a real neural network in the browser.
+   THE demystifier: backprop is just "measure error, nudge every weight a
+   tiny bit the right way, repeat". */
+import { QL, esc, h, fmt, labHead, nextUp, PROG, toast, cleanup } from "./app.js";
+import { MLP, DATASETS, makeData } from "./nn.js";
+
+/* "134.52M" / "1B" / "56.4B" → number of parameters */
+function parseSize(s) {
+  const m = String(s).match(/^([\d.]+)\s*([KMB])?$/i);
+  if (!m) return 0;
+  const mul = { K: 1e3, M: 1e6, B: 1e9 }[(m[2] || "").toUpperCase()] || 1;
+  return parseFloat(m[1]) * mul;
+}
+
+export default async function render(root) {
+  root.innerHTML = `<div class="lab"><div class="lab-inner">
+    ${labHead("grow", "level 3 · where the magic dies", "Grow a neural network",
+      `Nobody writes the weights inside a model — they are <b>grown by
+       training</b>. Here is the entire recipe, no shortcuts: measure the error,
+       nudge every weight a tiny bit to reduce it, repeat. That is all
+       "learning" ever was.`)}
+
+    <div class="lab-grid">
+      <div class="card col-7 exp">
+        <h3><span class="exp-tag real">REAL</span> the garden</h3>
+        <div class="exp-hint">Colored regions = what the net predicts. Dots = the
+          data it's shown. Press <b>train</b> and watch the boundary bend into
+          shape — that bending <i>is</i> learning.</div>
+        <div class="grow-wrap">
+          <div class="grow-stage">
+            <canvas id="cv" width="440" height="440"></canvas>
+            <div class="pt-legend">
+              <span><i style="background:var(--accent)"></i>class 1</span>
+              <span><i style="background:var(--pink)"></i>class 0</span>
+              <span id="gstats" style="margin-left:auto"></span>
+            </div>
+          </div>
+          <div class="grow-side">
+            <canvas class="loss-cv" id="losscv" width="300" height="90"></canvas>
+            <div class="dim mono" style="font-size:10px;margin:4px 0 8px">
+              loss — how wrong it is, lower = better</div>
+            <div class="ctl-row"><label>dataset</label>
+              <select id="dset">${DATASETS.map(d => `<option>${d}</option>`).join("")}</select></div>
+            <div class="ctl-row"><label>hidden neurons</label>
+              <input id="nhid" type="range" min="1" max="16" step="1" value="6">
+              <span class="val" id="nhid-v">6</span></div>
+            <div class="ctl-row"><label>hidden layers</label>
+              <input id="nlay" type="range" min="1" max="3" step="1" value="1">
+              <span class="val" id="nlay-v">1</span></div>
+            <div class="ctl-row"><label>learn rate</label>
+              <input id="lr" type="range" min="0.02" max="2" step="0.02" value="0.5">
+              <span class="val" id="lr-v">0.5</span></div>
+            <div class="ctl-row"><label>activation</label>
+              <select id="act"><option>tanh</option><option>relu</option><option>sigmoid</option></select></div>
+            <div class="btn-row">
+              <button id="b-train" class="primary">▶ train</button>
+              <button id="b-step">step ×50</button>
+              <button id="b-reset">reset</button>
+              <button id="b-data">new data</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-5" style="display:flex;flex-direction:column;gap:12px">
+        <div class="card learn">
+          <h2>what you just watched</h2>
+          <p><b>Forward:</b> each point's (x, y) goes in, the net guesses class
+          0 or 1. <b>Measure:</b> compare the guess with the true label —
+          that's the <span class="w">loss</span>. <b>Nudge:</b> every weight
+          gets adjusted a hair in the direction that would have lowered the
+          loss (<span class="w">backpropagation</span> — a clever way to share
+          the blame fairly). Repeat a few thousand times.</p>
+          <div class="big-q">The boundary you see is not drawn by anyone. It
+          emerges from the weight numbers — and every one of those numbers was
+          found by the loop, not designed.</div>
+          <p id="paramline"></p>
+          <p>LLMs do the identical dance, just bigger: predict the next token,
+          measure how wrong, nudge <b>billions</b> of weights, for weeks, on
+          thousands of GPUs. That's the whole magic trick — stamina.</p>
+        </div>
+        <div class="card exp">
+          <h3><span class="exp-tag sim">PUZZLE</span> the XOR wall</h3>
+          <div class="exp-hint">Set dataset <b>xor</b>, then shrink hidden
+            neurons to <b>1</b> and train — watch it fail forever. That single
+            neuron draws one straight line; XOR needs more. Now grow it
+            (6+ neurons) and watch it win. <b>Capacity matters</b> — this is why
+            models keep getting bigger.</div>
+        </div>
+      </div>
+    </div>
+    ${nextUp("anatomy", "Anatomy — inside a real language model")}
+  </div></div>`;
+
+  /* ---------------- state ---------------- */
+  let data = makeData("blobs");
+  let net = new MLP([2, 6, 1], "tanh");
+  let epochs = 0, running = false, raf = 0, losses = [];
+  const cv = root.querySelector("#cv");
+  const ctx = cv.getContext("2d");
+  const BG_N = 88;                          // boundary grid resolution
+  const off = document.createElement("canvas");
+  off.width = off.height = BG_N;
+  const offctx = off.getContext("2d");
+  const img = offctx.createImageData(BG_N, BG_N);
+
+  const cA = [94, 234, 212], cB = [244, 114, 182], bg = [12, 14, 18];
+
+  function drawBoundary() {
+    const d = img.data;
+    for (let gy = 0; gy < BG_N; gy++) {
+      for (let gx = 0; gx < BG_N; gx++) {
+        const x = -1 + 2 * gx / (BG_N - 1);
+        const y = 1 - 2 * gy / (BG_N - 1);
+        const p = net.predict([x, y]);
+        const k = (gy * BG_N + gx) * 4;
+        /* lerp bg→pink→teal by p */
+        const c = p < 0.5
+          ? cB.map((v, i) => bg[i] + (v - bg[i]) * (1 - 2 * p) * 0.75)
+          : cA.map((v, i) => bg[i] + (v - bg[i]) * (2 * p - 1) * 0.75);
+        d[k] = c[0]; d[k + 1] = c[1]; d[k + 2] = c[2]; d[k + 3] = 255;
+      }
+    }
+    offctx.putImageData(img, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(off, 0, 0, cv.width, cv.height);
+    /* points */
+    const W = cv.width, H = cv.height;
+    for (const p of data) {
+      const px = (p.x[0] + 1) / 2 * W, py = (1 - p.x[1]) / 2 * H;
+      ctx.beginPath();
+      ctx.arc(px, py, 3.2, 0, 7);
+      ctx.fillStyle = p.y ? "#5eead4" : "#f472b6";
+      ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,.6)"; ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  }
+
+  function drawLoss() {
+    const c = root.querySelector("#losscv");
+    const g = c.getContext("2d");
+    g.clearRect(0, 0, c.width, c.height);
+    const hs = losses.slice(-1500);
+    if (hs.length < 2) return;
+    const maxL = Math.max(...hs, 0.5);
+    /* baseline */
+    g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, c.height - 6); g.lineTo(c.width, c.height - 6); g.stroke();
+    g.beginPath();
+    hs.forEach((l, i) => {
+      const x = i / (hs.length - 1) * (c.width - 8) + 4;
+      const y = c.height - 8 - (l / maxL) * (c.height - 26);
+      i ? g.lineTo(x, y) : g.moveTo(x, y);
+    });
+    g.strokeStyle = "#a78bfa"; g.lineWidth = 1.6; g.stroke();
+    g.fillStyle = "#5f6b80"; g.font = "9px monospace";
+    g.fillText(`loss ${hs[hs.length - 1].toFixed(3)}`, 6, 12);
+  }
+
+  function stats() {
+    const acc = net.accuracy(data);
+    root.querySelector("#gstats").innerHTML =
+      `epoch <b class="acc">${epochs}</b> · acc <b class="acc">${(acc * 100).toFixed(0)}%</b>`;
+    const tm = QL.models.find(m => m.name === QL.teach) || QL.models[0];
+    const pnum = tm && tm.param_size ? parseSize(tm.param_size) : 0;
+    root.querySelector("#paramline").innerHTML = tm && pnum
+      ? `this network: <b>${net.nParams()} weights</b> · ${esc(tm.name)}:
+         <b>~${fmt.num(pnum)}</b> — same math, ${(pnum / net.nParams()).toExponential(1)}× more`
+      : `this network: <b>${net.nParams()} weights</b>`;
+    const dset = root.querySelector("#dset").value;
+    const nhid = +root.querySelector("#nhid").value;
+    if (acc >= 0.9 && epochs > 200) PROG.mark("grow", "trained", true);
+    if (dset === "xor") {
+      if (nhid <= 1 && epochs > 1500 && acc < 0.78) PROG.mark("grow", "xor_fail");
+      if (nhid >= 4 && acc >= 0.92 && epochs > 300) PROG.mark("grow", "xor_win");
+    } else if (acc >= 0.92 && epochs > 300) {
+      PROG.mark("grow", "trained");
+    }
+    return acc;
+  }
+
+  function steps(n) {
+    for (let i = 0; i < n; i++) {
+      losses.push(net.trainStep(data, +root.querySelector("#lr").value));
+      epochs++;
+    }
+    if (losses.length > 6000) losses = losses.slice(-3000);
+    drawBoundary(); drawLoss(); stats();
+  }
+
+  function frame() {
+    if (!running) return;
+    steps(8);
+    raf = requestAnimationFrame(frame);
+  }
+
+  function rebuild() {
+    const nh = +root.querySelector("#nhid").value;
+    const nl = +root.querySelector("#nlay").value;
+    net = new MLP([2, ...Array(nl).fill(nh), 1], root.querySelector("#act").value);
+    epochs = 0; losses = [];
+    drawBoundary(); drawLoss(); stats();
+  }
+
+  const bTrain = root.querySelector("#b-train");
+  function setRun(on) {
+    running = on;
+    bTrain.textContent = on ? "⏸ pause" : "▶ train";
+    bTrain.classList.toggle("primary", !on);
+    if (on) raf = requestAnimationFrame(frame); else cancelAnimationFrame(raf);
+  }
+  bTrain.addEventListener("click", () => setRun(!running));
+  root.querySelector("#b-step").addEventListener("click", () => steps(50));
+  root.querySelector("#b-reset").addEventListener("click", rebuild);
+  root.querySelector("#b-data").addEventListener("click", () => {
+    data = makeData(root.querySelector("#dset").value); rebuild();
+  });
+  root.querySelector("#dset").addEventListener("change", () => {
+    data = makeData(root.querySelector("#dset").value); rebuild();
+  });
+  for (const [id, vid] of [["nhid", "nhid-v"], ["nlay", "nlay-v"], ["lr", "lr-v"]]) {
+    root.querySelector("#" + id).addEventListener("input", e => {
+      root.querySelector("#" + vid).textContent = e.target.value;
+      if (id !== "lr") rebuild();
+    });
+  }
+  root.querySelector("#act").addEventListener("change", rebuild);
+
+  drawBoundary(); stats();
+  cleanup(() => { running = false; cancelAnimationFrame(raf); });
+}
