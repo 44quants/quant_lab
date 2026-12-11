@@ -20,9 +20,10 @@ export default async function render(root) {
       <div class="col-4" style="display:flex;flex-direction:column;gap:12px">
         <div class="card learn">
           <h2>the rules of the house</h2>
-          <p><b>Weights</b> (the file) get copied into <b>VRAM</b> when a model
-          loads. <b>KV cache</b> and compute buffers pile on top per context
-          token.</p>
+          <p><b>Weights</b> (the file) get copied into <b>VRAM</b> — the graphics
+          card's own fast memory — when a model loads. <b>KV cache</b> (the
+          "notes" from the Anatomy tab) and compute buffers pile on top per
+          context token.</p>
           <p>Loading takes seconds — that's literally gigabytes being copied
           from disk to GPU. After <span class="w">keep_alive</span> minutes
           idle, ollama evicts it.</p>
@@ -48,7 +49,7 @@ export default async function render(root) {
           with your context length → snapshots again. The delta is the honest
           answer to "how much VRAM does it really take?"</div>
         <div class="ctl-row"><label>model</label>${modelPick("mm-model")}</div>
-        <div class="ctl-row"><label>num_ctx</label>
+        <div class="ctl-row"><label>context</label>
           <input id="mm-ctx" type="range" min="512" max="131072" step="512" value="8192">
           <span class="val" id="mm-ctx-v">8k</span>
           <label style="width:auto"><input type="checkbox" id="mm-un"> unload after</label></div>

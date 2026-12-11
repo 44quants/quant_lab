@@ -377,7 +377,7 @@ td.num, th.num { text-align: right; font-family: var(--mono); white-space: nowra
 .grow-wrap { display: flex; gap: 12px; flex-wrap: wrap; }
 .grow-stage { flex: 1 1 380px; min-width: 300px; }
 .grow-stage canvas { width: 100%; border-radius: 9px; border: 1px solid var(--line);
-  display: block; }
+  display: block; cursor: crosshair; touch-action: none; }
 .grow-side { flex: 0 1 320px; min-width: 260px; }
 .loss-cv { width: 100%; height: 90px; background: var(--bg);
   border: 1px solid var(--line); border-radius: 8px; display: block; }

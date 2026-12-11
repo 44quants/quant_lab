@@ -23,10 +23,12 @@ export default async function render(root) {
     <div class="lab-grid">
       <div class="card col-7 exp">
         <h3><span class="exp-tag real">REAL</span> the garden</h3>
-        <div class="exp-hint">Colored regions = what the net predicts. <b>Filled
-          dots</b> = data it trains on; <b>hollow dots</b> = a test set it never
-          sees — the honest exam. Press <b>train</b> and watch the boundary bend
-          into shape — that bending <i>is</i> learning.</div>
+        <div class="exp-hint">Colored regions = what the net predicts (the border
+          between them is its <b>decision boundary</b>). <b>Filled dots</b> = data
+          it trains on; <b>hollow dots</b> = a test set it never sees. Press
+          <b>train</b> — the bending <i>is</i> learning. <b>Click or scribble
+          on the field</b> to drop your own teal points (shift = pink) — you
+          become the teacher.</div>
         <div class="grow-wrap">
           <div class="grow-stage">
             <canvas id="cv" width="440" height="440"></canvas>
@@ -54,7 +56,7 @@ export default async function render(root) {
               <span class="val" id="lr-v">0.5</span></div>
             <div class="dim" id="lr-note" style="font-size:10.5px;min-height:14px"></div>
             <div class="ctl-row"><label>activation</label>
-              <select id="act"><option>tanh</option><option>relu</option><option>sigmoid</option></select></div>
+              <select id="act" data-tip="the 'squish' shape from the Neuron tab — tanh is a friendly default"><option>tanh</option><option>relu</option><option>sigmoid</option></select></div>
             <div class="btn-row">
               <button id="b-train" class="primary">▶ train</button>
               <button id="b-step">step ×50</button>
@@ -268,6 +270,27 @@ export default async function render(root) {
     });
   }
   root.querySelector("#act").addEventListener("change", rebuild);
+
+  /* click or scribble on the field → drop your own training points */
+  let painting = false, lastPX = -1, lastPY = -1;
+  function dropPoint(e) {
+    const r = cv.getBoundingClientRect();
+    const px = e.clientX - r.left, py = e.clientY - r.top;
+    if (Math.hypot(px - lastPX, py - lastPY) < 9) return;  // don't blob
+    lastPX = px; lastPY = py;
+    const p = { x: [px / r.width * 2 - 1, 1 - py / r.height * 2],
+                y: e.shiftKey ? 0 : 1 };
+    train.push(p); data.push(p);
+    drawBoundary(); stats();
+  }
+  cv.addEventListener("pointerdown", (e) => {
+    painting = true; lastPX = -1; cv.setPointerCapture(e.pointerId);
+    dropPoint(e);
+  });
+  cv.addEventListener("pointermove", (e) => { if (painting) dropPoint(e); });
+  const stopPaint = () => { painting = false; };
+  cv.addEventListener("pointerup", stopPaint);
+  cv.addEventListener("pointercancel", stopPaint);
 
   drawBoundary(); stats();
   cleanup(() => { running = false; cancelAnimationFrame(raf); });

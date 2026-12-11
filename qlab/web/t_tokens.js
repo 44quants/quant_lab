@@ -94,8 +94,9 @@ export default async function render(root) {
       <div class="card col-12 exp">
         <h3><span class="exp-tag real">REAL</span> watch the model guess the next token</h3>
         <div class="exp-hint">Real run: the prompt goes in as real token ids, the model
-          answers one token at a time, and it <b>reports its own top candidates</b>
-          (logprobs). Hover a produced token — the bars show what else it considered.</div>
+          answers one token at a time, and it <b>reports what else it almost said</b>
+          (its log-probabilities — how sure it was about each option). Click a
+          produced token — the bars show the alternatives it weighed.</div>
         ${models.length ? `
         <div class="ctl-row">
           <label>model</label>${modelPick("g-model")}

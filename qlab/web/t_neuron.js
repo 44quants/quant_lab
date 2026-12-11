@@ -126,9 +126,11 @@ export default async function render(root) {
       svg.appendChild(g);
     }
     /* sum node */
-    svg.appendChild(el("circle", { cx: SX, cy: SY, r: 22, class: "nnode" }));
+    const sumG = el("g", { "data-tip": "Σ (sigma) just means \"add it all up\": x₁·w₁ + x₂·w₂ + x₃·w₃ + b" });
+    sumG.appendChild(el("circle", { cx: SX, cy: SY, r: 22, class: "nnode" }));
     const st = el("text", { x: SX, y: SY + 4, "text-anchor": "middle", class: "svg-big" });
-    st.textContent = "Σ"; svg.appendChild(st);
+    st.textContent = "Σ"; sumG.appendChild(st);
+    svg.appendChild(sumG);
     const zt = el("text", { x: SX, y: SY - 34, "text-anchor": "middle", class: "svg-label" });
     zt.textContent = `z = ${zz.toFixed(2)}`; svg.appendChild(zt);
 
