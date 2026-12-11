@@ -125,15 +125,17 @@ export default async function render(root) {
   const tstats = root.querySelector("#tok-stats");
   const COLORS = 6;
   let sliced_once = false;
+  const SLICE_CAP = 400;   // don't explode the DOM on a giant paste
   function slice(mark = false) {
     const text = tin.value;
-    const toks = illusTokens(text);
+    const toks = illusTokens(text.slice(0, SLICE_CAP));
     tout.innerHTML = "";
     toks.forEach((t, i) => {
       const c = h(`<span class="tok c${i % COLORS}" data-tip="illustrative chunk #${i + 1} — length ${t.length}">${esc(t) || "␣"}</span>`);
       tout.appendChild(c);
     });
     tstats.innerHTML = `${text.length} chars → <b class="acc">${toks.length} chunks</b>
+      ${text.length > SLICE_CAP ? `· <span class="dim">(only the first ${SLICE_CAP} shown)</span>` : ""}
       · real tokenizers learn the vocabulary from data, same way models learn weights`;
     if (mark && text.length > 4) PROG.mark("tokens", "sliced", true);
   }
@@ -150,11 +152,12 @@ export default async function render(root) {
 
   const res = root.querySelector("#g-res");
   let running = false;
-  root.querySelector("#g-run").addEventListener("click", async () => {
+  async function guess() {
     if (running) return;
-    running = true;
     const model = root.querySelector("#g-model").value;
     const prompt = root.querySelector("#g-prompt").value.trim();
+    if (!prompt) { toast("type a prompt first", "warn"); return; }
+    running = true;
     res.innerHTML = `<div class="chat-thinking">tokenizing + thinking <i>●</i><i>●</i><i>●</i></div>`;
     try {
       const r = await post("/api/gen", {
@@ -197,5 +200,8 @@ export default async function render(root) {
       res.innerHTML = `<div class="notice warn">${esc(e.message)}</div>`;
     }
     running = false;
-  });
+  }
+  root.querySelector("#g-run").addEventListener("click", guess);
+  root.querySelector("#g-prompt").addEventListener("keydown",
+    e => { if (e.key === "Enter") guess(); });
 }

@@ -20,7 +20,7 @@ import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.responses import (FileResponse, JSONResponse, StreamingResponse)
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from . import __version__
 from .config import Config, ensure_token
@@ -70,6 +70,15 @@ class GenBody(BaseModel):
     keep_alive: str | None = None
     raw: bool = False
 
+    @field_validator("prompt")
+    @classmethod
+    def _nonblank_prompt(cls, v: str) -> str:
+        # ollama treats a blank prompt as a keep-alive/model-load request —
+        # the lab has a dedicated load endpoint for that, so reject it here.
+        if not v.strip():
+            raise ValueError("prompt is empty")
+        return v
+
 
 class EmbedBody(BaseModel):
     model: str
@@ -91,6 +100,11 @@ class MeasureBody(BaseModel):
     name: str
     ctx: int | None = None
     unload_after: bool = False
+
+    def clamped_ctx(self) -> int | None:
+        if self.ctx is None:
+            return None
+        return int(max(64, min(1048576, self.ctx)))
 
 
 class JournalBody(BaseModel):
@@ -559,8 +573,10 @@ def create_app(cfg: Config | None = None) -> FastAPI:
         if not model_name_ok(name):
             return JSONResponse({"error": "invalid name"}, 400)
         b = body or LoadBody()
+        ctx = (int(max(64, min(1048576, b.ctx))) if b.ctx is not None
+               else None)
         try:
-            state.ollama.load(name, num_ctx=b.ctx, num_gpu=b.num_gpu,
+            state.ollama.load(name, num_ctx=ctx, num_gpu=b.num_gpu,
                               num_parallel=b.num_parallel,
                               keep_alive=b.keep_alive
                               if b.keep_alive is not None
@@ -585,7 +601,7 @@ def create_app(cfg: Config | None = None) -> FastAPI:
         state.measure_job = {"running": True, "started": time.time()}
         threading.Thread(
             target=_measure_worker,
-            args=(state, body.name, body.ctx, body.unload_after),
+            args=(state, body.name, body.clamped_ctx(), body.unload_after),
             daemon=True).start()
         return {"ok": True}
 

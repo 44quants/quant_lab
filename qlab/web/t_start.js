@@ -171,6 +171,7 @@ export default async function render(root) {
         tok_s: r.metrics?.tok_per_s });
     } catch (e) {
       thinking.remove();
+      msgs.pop();              // don't keep a failed message in context
       toast(e.message, "err");
     }
     log.scrollTop = log.scrollHeight;

@@ -37,7 +37,8 @@ export async function apiStream(path, body, onChunk, signal) {
   if (!r.ok || !r.body) {
     let data = null;
     try { data = await r.json(); } catch (e) {}
-    throw new Error((data && data.error) || `HTTP ${r.status}`);
+    const msg = (data && (data.error || data.detail)) || `HTTP ${r.status}`;
+    throw new Error(typeof msg === "string" ? msg : JSON.stringify(msg));
   }
   const reader = r.body.getReader();
   const dec = new TextDecoder();

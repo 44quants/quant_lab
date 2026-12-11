@@ -156,19 +156,23 @@ export default async function render(root) {
 
   async function run() {
     if (streaming) return;
+    const model = root.querySelector("#g-model").value;
+    const prompt = root.querySelector("#g-prompt").value.trim();
+    if (!prompt) { toast("type a prompt first", "warn"); return; }
     streaming = true;
     goBtn.disabled = true; stopBtn.disabled = false;
     out.innerHTML = `<span class="cursor"></span>`;
     bars.innerHTML = ""; met.innerHTML = "";
     tokInfos.length = 0; tokCount = 0; t0 = performance.now();
-    const model = root.querySelector("#g-model").value;
+    const seedV = Math.trunc(+root.querySelector("#g-seed").value);
     const body = {
-      model, prompt: root.querySelector("#g-prompt").value, logprobs: 6,
+      model, prompt, logprobs: 6,
       options: {
         temperature: +root.querySelector("#g-temp").value,
         top_p: +root.querySelector("#g-topp").value,
-        seed: +root.querySelector("#g-seed").value,
-        num_predict: Math.max(1, +root.querySelector("#g-max").value || 80),
+        seed: Number.isFinite(seedV)
+          ? Math.max(-2147483648, Math.min(2147483647, seedV)) : 0,
+        num_predict: Math.min(2048, Math.max(1, +root.querySelector("#g-max").value || 80)),
       },
     };
     aborter = new AbortController();
@@ -215,6 +219,8 @@ export default async function render(root) {
     stopPulse();
   }
   goBtn.addEventListener("click", run);
+  root.querySelector("#g-prompt").addEventListener("keydown",
+    e => { if (e.key === "Enter") run(); });
   stopBtn.addEventListener("click", () => aborter?.abort());
   cleanup(() => aborter?.abort());
 
