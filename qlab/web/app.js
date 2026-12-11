@@ -472,7 +472,7 @@ function about() {
         it's a file of numbers, run through matrix multiplication,
         inside a program called ollama, on your GPU. This lab proves it,
         one experiment at a time.</div>
-      <div class="ab-c">siblings: quant_fit (sizing) · quant_flow (agents) · quant_sieve (bench)</div>
+      <div class="ab-c">siblings: quant_fit&nbsp;(sizing) · quant_flow&nbsp;(agents) · quant_sieve&nbsp;(bench)</div>
     </div>`, [{ label: "back to the lab", cls: "primary" }]);
 }
 

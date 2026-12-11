@@ -134,9 +134,9 @@ export default async function render(root) {
       const c = h(`<span class="tok c${i % COLORS}" data-tip="illustrative chunk #${i + 1} — length ${t.length}">${esc(t) || "␣"}</span>`);
       tout.appendChild(c);
     });
-    tstats.innerHTML = `${text.length} chars → <b class="acc">${toks.length} chunks</b>
-      ${text.length > SLICE_CAP ? `· <span class="dim">(only the first ${SLICE_CAP} shown)</span>` : ""}
-      · real tokenizers learn the vocabulary from data, same way models learn weights`;
+    tstats.innerHTML = `<div>${text.length} chars → <b class="acc">${toks.length} chunks</b>
+      ${text.length > SLICE_CAP ? `· <span class="dim">(only the first ${SLICE_CAP} shown)</span>` : ""}</div>
+      <div class="dim">real tokenizers learn the vocabulary from data, same way models learn weights</div>`;
     if (mark && text.length > 4) PROG.mark("tokens", "sliced", true);
   }
   tin.addEventListener("input", () => { sliced_once = true; slice(true); });

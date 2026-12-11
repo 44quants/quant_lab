@@ -31,7 +31,7 @@ export default async function render(root) {
           <input id="g-topp" type="range" min="0.05" max="1" step="0.05" value="0.9" style="width:90px">
           <span class="val" id="g-topp-v" style="width:44px">0.9</span></div>
         <div class="ctl-row"><label>seed</label>
-          <input id="g-seed" type="number" value="42" style="width:90px">
+          <input id="g-seed" type="number" value="42" style="width:80px">
           <label style="width:auto" data-tip="0 = let the model decide">max tokens</label>
           <input id="g-max" type="number" value="80" style="width:80px">
         </div>

@@ -160,7 +160,8 @@ a.inline { color: var(--accent); }
 .quest.done::before { content: "●"; color: var(--green); }
 .quest.quest-flag { cursor: default; }
 
-.lab-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px; }
+.lab-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 12px;
+  align-items: start; }
 .col-4 { grid-column: span 4; } .col-5 { grid-column: span 5; }
 .col-6 { grid-column: span 6; } .col-7 { grid-column: span 7; }
 .col-8 { grid-column: span 8; } .col-12 { grid-column: span 12; }
@@ -406,11 +407,13 @@ td.num, th.num { text-align: right; font-family: var(--mono); white-space: nowra
 .an-svg .blk:hover { filter: brightness(1.3); }
 .an-svg .blk.sel { filter: drop-shadow(0 0 8px rgba(94,234,212,.6)); }
 .qbits { display: flex; gap: 6px; align-items: flex-end; margin: 10px 0; }
-.qbits .qb { text-align: center; }
+.qbits .qb { text-align: center; flex: 1; min-width: 0; }
+.qbits .qb .bx { overflow: hidden; }
 .qbits .qb .bx { border: 1px solid var(--line2); border-radius: 6px;
   background: var(--bg3); font-family: var(--mono); font-size: 10px;
   padding: 4px 6px; min-width: 34px; }
-.qbits .qb .lab { font-family: var(--mono); font-size: 9px; color: var(--dim); margin-top: 4px; }
+.qbits .qb .qcap { font-family: var(--mono); font-size: 9px; color: var(--dim);
+  margin-top: 4px; white-space: nowrap; }
 
 /* journal entries */
 .jr { border-top: 1px dashed var(--line); padding: 7px 0; font-size: 11px; }

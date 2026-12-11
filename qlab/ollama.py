@@ -94,7 +94,9 @@ class OllamaClient:
         return r.json()
 
     def arch(self, model: str) -> dict[str, Any]:
-        return arch_summary(self.show(model))
+        a = arch_summary(self.show(model))
+        a["name"] = a["name"] or model   # /api/show doesn't echo the name back
+        return a
 
     # ---------------- inference
 

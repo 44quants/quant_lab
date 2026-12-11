@@ -246,7 +246,7 @@ export default async function render(root) {
       return `<div class="qb" data-tip="${qq.note}">
         <div class="bx" style="${i === qi ? "border-color:var(--accent);color:var(--accent)" : ""}">
           ${"|".repeat(Math.min(8, bb))}${bb > 8 ? "+" : ""}</div>
-        <div class="lab">${qq.k.split("/")[0]}<br>${bb} bit</div></div>`;
+        <div class="qcap">${qq.k.split("/")[0]}<br>${bb} bit</div></div>`;
     }).join("");
     const p = arch?.params || 0;
     if (p) {
@@ -254,8 +254,7 @@ export default async function render(root) {
       const f16 = p * 2 / 1024 ** 3;
       const real = QL.models.find(m => m.name === arch.name);
       qsize.innerHTML = `<div class="learn"><b>${esc(arch.name)}</b> stored as
-        <b class="acc">${q.k}</b> ≈ <b class="acc">${gib.toFixed(1)} GiB</b>
-        ${qi > 1 ? `(vs ${f16.toFixed(1)} GiB at FP16 — ${(100 - 100 * gib / f16).toFixed(0)}% smaller)` : ""}.
+        <b class="acc">${q.k}</b> ≈ <b class="acc">${gib.toFixed(1)} GiB</b>${qi > 1 ? ` (vs ${f16.toFixed(1)} GiB at FP16 — ${(100 - 100 * gib / f16).toFixed(0)}% smaller)` : ""}.
         <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100, gib / f16 * 100)}%"></i>
         <span class="bar-mark" style="left:100%"></span></div>
         ${real ? `<div class="dim" style="font-size:10.5px;margin-top:4px">
