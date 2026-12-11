@@ -61,6 +61,17 @@ export default async function render(root) {
         <h3>measurement history</h3>
         <div id="mm-hist"><div class="dim" style="font-size:11px">…</div></div>
       </div>
+
+      <div class="card col-12 learn" style="text-align:center">
+        <div class="big-q">End of the path. A model is a file of numbers;
+        ollama is the program; training grew the numbers; your GPU does the
+        math. There was never any magic — and now you can prove it, with
+        measurements.</div>
+        <div class="dim" style="font-size:11px;margin-top:8px">where next:
+          <b>quant_fit</b> predicts which models fit your VRAM before loading
+          · <b>quant_flow</b> wires models into agent pipelines ·
+          <b>quant_sieve</b> benchmarks them honestly</div>
+      </div>
     </div>
   </div></div>`;
 
