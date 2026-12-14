@@ -479,8 +479,8 @@ def create_app(cfg: Config | None = None) -> FastAPI:
                 "teach_model": registry_name(state.teach_model() or "")
                 if state.teach_model() else None,
                 "ps": [{"name": p.get("name"),
-                        "size_gb": round((p.get("size") or 0) / 1024 ** 3, 2),
-                        "vram_gb": round((p.get("size_vram") or 0) / 1024 ** 3, 2),
+                        "size_gib": round((p.get("size") or 0) / 1024 ** 3, 2),
+                        "vram_gib": round((p.get("size_vram") or 0) / 1024 ** 3, 2),
                         "context_length": p.get("context_length"),
                         "expires_at": p.get("expires_at")} for p in ps]}
 

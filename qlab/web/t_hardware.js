@@ -176,7 +176,7 @@ export default async function render(root) {
     }
     pslist.innerHTML = ps.map(p => `<div class="mrow loaded" style="cursor:default">
       <span class="mdot"></span><span class="mname">${esc(p.name)}</span>
-      <span class="mmeta"><span class="chip acc">${fmt.gb(p.vram_gb)}</span>
+      <span class="mmeta"><span class="chip acc">${fmt.gb(p.vram_gib)}</span>
       <span class="chip">ctx ${fmt.ctx(p.context_length)}</span></span></div>`).join("");
   }
 
