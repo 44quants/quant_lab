@@ -358,7 +358,9 @@ def create_app(cfg: Config | None = None) -> FastAPI:
                 return JSONResponse({"detail": "unauthorized — run "
                                             "`qlab token` for the API token"}, 401)
             from fastapi.responses import RedirectResponse
-            return RedirectResponse("/login")
+            # keep ?token= through the redirect — login.html trades it
+            return RedirectResponse(
+                "/login" + (f"?{request.url.query}" if request.url.query else ""))
         return await call_next(request)
 
     @app.on_event("startup")
