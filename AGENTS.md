@@ -2,7 +2,7 @@
 
 QuantLab is an interactive course that teaches how neural networks,
 ollama and local models really work. Motto: "Unmagic AI" — students
-progress through 7 tabs (22 quests) from total beginner to expert, with
+progress through 8 tabs (26 quests) from total beginner to expert, with
 real experiments on the local ollama instance.
 
 ## Stack
@@ -26,7 +26,7 @@ need a reason.
   `data_dir` in config.toml.
   `journal` (experiment
   records) + `measurements` (VRAM measures).
-- **Tabs**: `#/start tokens neuron grow anatomy generate hardware`;
+- **Tabs**: `#/start tokens chat neuron grow anatomy generate hardware`;
   hash-routed, each `t_*.js` module renders into `#app`, `cleanup(fn)`
   registers teardown. Progress in `localStorage[qlab_progress_v1]`.
 

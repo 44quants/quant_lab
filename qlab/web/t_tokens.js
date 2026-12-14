@@ -115,8 +115,33 @@ export default async function render(root) {
         </div>
         <div id="g-res" style="margin-top:12px"></div>` : ollamaGuard()}
       </div>
+
+      <div class="card col-12 exp">
+        <h3><span class="exp-tag real">REAL</span> the letter trick — catch it blind</h3>
+        <div class="exp-hint">You just saw it: the model never reads <b>letters</b>,
+          only chunks. So catch it — ask it to count a letter inside a word, then
+          look at what it actually saw (the chunks below its answer).</div>
+        ${models.length ? `
+        <div class="ctl-row"><label>model</label>${modelPick("lc-model")}
+          <label style="width:auto">word</label>
+          <input id="lc-word" type="text" style="width:130px" value="strawberry" autocomplete="off">
+          <label style="width:auto">letter</label>
+          <input id="lc-letter" type="text" style="width:44px" value="r" maxlength="1" autocomplete="off">
+        </div>
+        <div class="presets" id="lc-presets">
+          <span class="chip pick" tabindex="0" role="button" data-w="strawberry" data-l="r">strawberry · r</span>
+          <span class="chip pick" tabindex="0" role="button" data-w="mississippi" data-l="s">mississippi · s</span>
+          <span class="chip pick" tabindex="0" role="button" data-w="banana" data-l="a">banana · a</span>
+          <span class="chip pick" tabindex="0" role="button" data-w="hippopotamus" data-l="p">hippopotamus · p</span>
+          <span class="chip pick" tabindex="0" role="button" data-w="unbelievable" data-l="e">unbelievable · e</span>
+        </div>
+        <div class="btn-row">
+          <button id="lc-go" class="primary">ask it to count the letters</button>
+        </div>
+        <div id="lc-res" style="margin-top:12px"></div>` : ollamaGuard()}
+      </div>
     </div>
-    ${nextUp("neuron", "Neuron — the smallest thinking machine")}
+    ${nextUp("chat", "Chat — the memory trick")}
   </div></div>`;
 
   /* ---- illustrative tokenizer ---- */
@@ -204,4 +229,50 @@ export default async function render(root) {
   root.querySelector("#g-run").addEventListener("click", guess);
   root.querySelector("#g-prompt").addEventListener("keydown",
     e => { if (e.key === "Enter") guess(); });
+
+  /* ---- the letter trick ---- */
+  root.querySelectorAll("#lc-presets .chip").forEach(c =>
+    c.addEventListener("click", () => {
+      root.querySelector("#lc-word").value = c.dataset.w;
+      root.querySelector("#lc-letter").value = c.dataset.l;
+    }));
+  const lcRes = root.querySelector("#lc-res");
+  let lcBusy = false;
+  async function countLetters() {
+    const word = root.querySelector("#lc-word").value.trim();
+    const letter = root.querySelector("#lc-letter").value.trim();
+    if (!word || !letter || lcBusy) return;
+    lcBusy = true;
+    const model = root.querySelector("#lc-model").value;
+    lcRes.innerHTML = `<div class="chat-thinking">counting (blind) <i>●</i><i>●</i><i>●</i></div>`;
+    const truth = [...word.toLowerCase()].filter(ch => ch === letter.toLowerCase()).length;
+    try {
+      const r = await post("/api/chat", { model, messages: [{ role: "user",
+        content: `How many times does the letter "${letter}" appear in the word "${word}"? Answer with just the number.` }],
+        options: { num_predict: 60, temperature: 0 } });
+      const said = (r.reply.match(/-?\d+/) || [])[0];
+      const toks = illusTokens(" " + word);
+      lcRes.innerHTML = `<div class="learn" style="margin-bottom:8px">
+          <b>${esc(model)}</b> says: <span class="mono acc">${esc(r.reply.trim().slice(0, 140))}</span><br>
+          the real answer: <b class="acc">${truth}</b>${said != null
+            ? ` — it said <b>${esc(said)}</b> ${+said === truth
+              ? `<span class="chip ok">right — lucky guess (or it memorized this word's letter-count from training text, which happens!)</span>`
+              : `<span class="chip warn">wrong — it was blindfolded and guessed</span>`}` : ""}
+        </div>
+        <div class="learn" style="margin-bottom:6px">…because this is all it ever saw
+          of your word — <b>chunks, not letters</b> (cartoon tokenizer, real one is similar):</div>
+        <div class="tok-flow">${toks.map((t, i) =>
+          `<span class="tok c${i % 6}">${esc(t)}</span>`).join("")}</div>
+        <div class="dim" style="font-size:11px;margin-top:8px">Counting letters from chunks like
+          ${toks.map(t => `<span class="mono">"${esc(t.trim() || "␣")}"</span>`).join(" + ")}
+          is like counting pages by looking at a book's cover. Asking a model for letters
+          is asking it to describe a picture it never saw.</div>`;
+      PROG.mark("tokens", "letters");
+      journal("tokens", "letters", { model, word, letter, truth, said });
+    } catch (e) {
+      lcRes.innerHTML = `<div class="notice warn">${esc(e.message)}</div>`;
+    }
+    lcBusy = false;
+  }
+  root.querySelector("#lc-go").addEventListener("click", countLetters);
 }

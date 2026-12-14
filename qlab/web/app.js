@@ -178,7 +178,8 @@ export const confirmDlg = (title, body, go = "do it") =>
 
 export const QUESTS = {
   start:    ["peek", "chat", "met"],
-  tokens:   ["sliced", "guessed", "realids"],
+  tokens:   ["sliced", "guessed", "realids", "letters"],
+  chat:     ["script", "persona", "desk"],
   neuron:   ["played", "gate", "lit"],
   grow:     ["trained", "xor_fail", "xor_win"],
   anatomy:  ["toured", "quantized", "kvd"],
@@ -188,7 +189,8 @@ export const QUESTS = {
 
 export const QUEST_TEXT = {
   start:    { peek: "look inside a model file", chat: "chat with a local model", met: "see the speedometer" },
-  tokens:   { sliced: "slice text into tokens", guessed: "watch the model guess", realids: "see real token ids" },
+  tokens:   { sliced: "slice text into tokens", guessed: "watch the model guess", realids: "see real token ids", letters: "catch it blind on letters" },
+  chat:     { script: "watch the transcript re-send", persona: "write a hidden first line", desk: "push something off the desk" },
   neuron:   { played: "tune a neuron's weights", gate: "build an AND gate", lit: "make it fire" },
   grow:     { trained: "train a network", xor_fail: "watch a tiny net fail", xor_win: "grow it until it wins" },
   anatomy:  { toured: "tour a real transformer", quantized: "shrink a weight", kvd: "size a KV cache" },
@@ -416,6 +418,7 @@ onEvent((ev) => {
 const ROUTES = {
   start:    () => import("./t_start.js"),
   tokens:   () => import("./t_tokens.js"),
+  chat:     () => import("./t_chat.js"),
   neuron:   () => import("./t_neuron.js"),
   grow:     () => import("./t_grow.js"),
   anatomy:  () => import("./t_anatomy.js"),

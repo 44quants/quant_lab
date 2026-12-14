@@ -6,7 +6,7 @@ import { QL, esc, h, get, post, fmt, labHead, modelPick, PROG, toast,
 
 export default async function render(root) {
   root.innerHTML = `<div class="lab"><div class="lab-inner">
-    ${labHead("hardware", "level 6 · the machine underneath", "Where models live",
+    ${labHead("hardware", "level 7 · the machine underneath", "Where models live",
       `All those weights need physical memory. Small models fit in RAM; big ones
        want GPU VRAM — because GPUs chew through the matrix math thousands of
        lanes wide. Nothing here is a simulation: the buttons below operate on

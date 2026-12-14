@@ -258,6 +258,23 @@ svg text { user-select: none; }
 .chat-thinking i:nth-child(3) { animation-delay: .4s; }
 @keyframes vl-blink { 0%,60%,100% { opacity: .15; } 30% { opacity: 1; } }
 
+/* transcript inspector (chat tab) */
+.script {
+  margin-top: 8px; border: 1px dashed var(--line2); border-radius: 9px;
+  padding: 7px; max-height: 200px; overflow-y: auto;
+}
+.script:empty { display: none; }
+.script .sline { display: flex; gap: 8px; padding: 3px 6px; border-radius: 6px;
+  font-size: 11.5px; align-items: baseline; }
+.script .sline .sr { flex: none; width: 46px; font-family: var(--mono);
+  font-size: 9px; text-transform: uppercase; color: var(--dim); text-align: right; }
+.script .sline .st { overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  min-width: 0; }
+.script .sline.sys { background: rgba(167,139,250,.09); }
+.script .sline.sys .sr { color: var(--accent2); }
+.script .sline.usr { background: rgba(94,234,212,.06); }
+.script .sline.usr .sr { color: var(--accent); }
+
 /* token chips */
 .tok-flow { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .tok {

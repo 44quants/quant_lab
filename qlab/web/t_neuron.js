@@ -13,7 +13,7 @@ export default async function render(root) {
   if (teach) { try { params = (await getArch(teach)).params || 0; } catch (e) {} }
 
   root.innerHTML = `<div class="lab"><div class="lab-inner">
-    ${labHead("neuron", "level 2 · the atom", "One neuron",
+    ${labHead("neuron", "level 3 · the atom", "One neuron",
       `A neuron is embarrassingly small math: <b>multiply each input by a weight,
        add a bias, squish the result</b>. Stack billions of them and you get a
        language model. Play with one until it stops being impressive.`)}

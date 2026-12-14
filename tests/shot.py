@@ -14,7 +14,7 @@ OUT = Path(__file__).parent / "shots"
 OUT.mkdir(exist_ok=True)
 TOKEN = Path("~/.config/quantlab/token").expanduser().read_text().strip()
 
-TABS = ["start", "tokens", "neuron", "grow", "anatomy", "generate", "hardware"]
+TABS = ["start", "tokens", "chat", "neuron", "grow", "anatomy", "generate", "hardware"]
 
 def driver(w=1680, h=1050):
     o = Options()

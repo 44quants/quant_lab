@@ -28,7 +28,7 @@ function quantIdx(q) {
 export default async function render(root) {
   const models = QL.models;
   root.innerHTML = `<div class="lab"><div class="lab-inner">
-    ${labHead("anatomy", "level 4 · open the file", "Anatomy of a model",
+    ${labHead("anatomy", "level 5 · open the file", "Anatomy of a model",
       `Enough metaphors — here is the actual shape of the file on your disk:
        a lookup table, a stack of identical transformer blocks, and a big
        softmax at the end. These are <b>your models' real numbers</b>.`)}

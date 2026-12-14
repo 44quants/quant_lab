@@ -32,7 +32,7 @@ export default async function render(root) {
     ${labHead("start", "level 0 · you just installed ollama", "AI, unmagicked",
       `AI isn't a mind and it isn't magic — it's a <b>computer program</b> plus a
        very large <b>file of numbers</b>. ChatGPT is that too; it just runs in
-       someone's datacenter. Yours runs <i>here</i>. Seven levels, left to
+       someone's datacenter. Yours runs <i>here</i>. Eight levels, left to
        right — each one unmagicks a piece. Let's prove it.`)}
 
     <div class="lab-grid">
