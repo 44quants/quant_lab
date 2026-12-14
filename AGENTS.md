@@ -22,7 +22,9 @@ need a reason.
 - **Manifest**: `GET /api/agent` — endpoints + concepts in one JSON.
 - **Config**: `~/.config/quantlab/config.toml` — ollama_url,
   default_model, port, keep_alive, extra_gpus (fake GPUs for layout).
-- **DB**: `~/.local/share/quantlab/qlab.db` — `journal` (experiment
+- **DB**: `~/.local/share/quantlab/qlab.db` by default — relocatable via
+  `data_dir` in config.toml.
+  `journal` (experiment
   records) + `measurements` (VRAM measures).
 - **Tabs**: `#/start tokens neuron grow anatomy generate hardware`;
   hash-routed, each `t_*.js` module renders into `#app`, `cleanup(fn)`

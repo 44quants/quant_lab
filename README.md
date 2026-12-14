@@ -30,7 +30,8 @@ Seven tabs, beginner → expert (progress tracked as 22 quests):
   `qlab_token` cookie, `/login` page.
 - Config `~/.config/quantlab/config.toml` (ollama_url, default_model,
   port, keep_alive, extra_gpus).
-- Experiment journal + measurements: `~/.local/share/quantlab/qlab.db`.
+- Experiment journal + measurements: `~/.local/share/quantlab/qlab.db`
+  by default (`data_dir` in config.toml relocates it).
 
 ## CLI
 

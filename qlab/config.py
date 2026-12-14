@@ -41,6 +41,10 @@ def load() -> Config:
             return cfg
         cfg.ollama_url = raw.get("ollama_url", cfg.ollama_url)
         cfg.port = int(raw.get("port", cfg.port))
+        if "data_dir" in raw:
+            cfg.home = Path(raw["data_dir"]).expanduser()
+        cfg.db_path = (Path(raw["db_path"]).expanduser() if "db_path" in raw
+                       else cfg.home / "qlab.db")
         cfg.ollama_conf = raw.get("ollama_conf", cfg.ollama_conf)
         cfg.default_model = raw.get("default_model", cfg.default_model)
         cfg.keep_alive = raw.get("keep_alive", cfg.keep_alive)
