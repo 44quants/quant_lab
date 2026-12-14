@@ -48,7 +48,6 @@ nav .brand {
   background: var(--grad); -webkit-background-clip: text; background-clip: text;
   color: transparent; margin-right: 4px; text-decoration: none; flex-shrink: 0;
 }
-nav .motto { color: var(--dim); font-family: var(--mono); font-size: 11px; margin-right: 12px; flex-shrink: 0; }
 nav a {
   color: var(--fg2); text-decoration: none; padding: 6px 10px;
   border-radius: 8px; font-size: 13.5px; flex-shrink: 0; position: relative;
