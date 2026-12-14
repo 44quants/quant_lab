@@ -85,6 +85,11 @@ curl -N -H "$H" :8402/api/events     # SSE: pull/measure progress
   curve.
 - `node --check qlab/web/*.js` for JS syntax. `uv run python -c
   "import qlab.server"` for backend.
+- `qlab/web/apple-touch-icon.png` is GENERATED from `logo.svg` (Omarchy
+  webapp icon auto-detect) — after changing the logo, regenerate:
+  `rsvg-convert -w 512 -h 512 qlab/web/logo.svg | magick png:- -trim
+  +repage -resize 240x240 -gravity center -background none -extent
+  256x256 qlab/web/apple-touch-icon.png`
 - Selenium harness: `uv run python tests/shot.py [WxH] [tab...]` →
   `tests/shots/<tab>@WxH.png` (chromium+chromedriver at /usr/bin;
   reads the token itself, navigates `/#/<tab>`). Functional driver:
