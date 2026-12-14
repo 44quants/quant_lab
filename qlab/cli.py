@@ -38,7 +38,7 @@ def token(rotate: bool = typer.Option(False, "--rotate", help="generate a NEW to
     print(t)
     con.print(f"[dim]login: http://127.0.0.1:{cfg.port}/?token={t}")
     if rotate:
-        con.print("[dim]old token invalidated — restart a running daemon to apply[/]")
+        con.print("[dim]old token invalidated — running daemons pick it up on the next request[/]")
 
 
 @app.command()

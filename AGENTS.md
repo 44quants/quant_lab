@@ -17,8 +17,8 @@ need a reason.
 - **Server**: `uv run qlab serve` → `http://127.0.0.1:8402`.
 - **Auth**: Bearer or `qlab_token` cookie; token at
   `~/.config/quantlab/token` (`qlab token` prints it + login URL;
-  `qlab token --rotate` invalidates it and mints a new one — restart a
-  running daemon to apply).
+  `qlab token --rotate` invalidates it and mints a new one — applies to
+  running daemons on the next request, no restart).
 - **Manifest**: `GET /api/agent` — endpoints + concepts in one JSON.
 - **Config**: `~/.config/quantlab/config.toml` — ollama_url,
   default_model, port, keep_alive, extra_gpus (fake GPUs for layout).
