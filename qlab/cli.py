@@ -6,7 +6,7 @@ from rich.console import Console
 from rich.table import Table
 
 from . import __version__
-from .config import Config, ensure_token
+from .config import Config, ensure_token, rotate_token
 from .hw import detect, ollama_server_env
 from .ollama import OllamaClient, registry_name
 from .server import serve as _serve, State
@@ -31,12 +31,14 @@ def serve():
 
 
 @app.command()
-def token():
+def token(rotate: bool = typer.Option(False, "--rotate", help="generate a NEW token, invalidating the old one")):
     """Print the daemon auth token + one-click login URL."""
     cfg = _cfg()
-    t = ensure_token(cfg.conf_dir)
+    t = rotate_token(cfg.conf_dir) if rotate else ensure_token(cfg.conf_dir)
     print(t)
     con.print(f"[dim]login: http://127.0.0.1:{cfg.port}/?token={t}")
+    if rotate:
+        con.print("[dim]old token invalidated — restart a running daemon to apply[/]")
 
 
 @app.command()

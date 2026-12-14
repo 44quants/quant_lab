@@ -74,3 +74,18 @@ def ensure_token(conf_dir: Path = CONF_DIR) -> str:
     f.write_text(t + "\n")
     f.chmod(0o600)
     return t
+
+
+def rotate_token(conf_dir: Path = CONF_DIR) -> str:
+    """Generate a NEW token, replacing the old one (mode 600).
+
+    Every session/cookie minted under the old token dies — but a running
+    daemon keeps its in-memory copy until restart, so rotate only takes
+    effect there after `qlab serve` is restarted.
+    """
+    conf_dir.mkdir(parents=True, exist_ok=True)
+    f = conf_dir / "token"
+    t = secrets.token_hex(24)
+    f.write_text(t + "\n")
+    f.chmod(0o600)
+    return t
