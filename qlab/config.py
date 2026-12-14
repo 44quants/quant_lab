@@ -64,6 +64,8 @@ def ensure_token(conf_dir: Path = CONF_DIR) -> str:
     try:
         t = f.read_text().strip()
         if t:
+            if f.stat().st_mode & 0o077:
+                f.chmod(0o600)
             return t
     except FileNotFoundError:
         pass

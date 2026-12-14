@@ -312,22 +312,40 @@ def create_app(cfg: Config | None = None) -> FastAPI:
     app = FastAPI(title="QuantLab", version=__version__)
     app.state.ql = state
 
+    # ------------------------------------------------------------ auth
+    # Token auth + host/origin guards. Localhost-only doesn't stop drive-by
+    # browser POSTs to 127.0.0.1 — the token does; the Host/Origin checks
+    # stop DNS-rebinding and cross-site form posts before that.
+    OPEN_PATHS = {"/login", "/api/login", "/api/health",
+                  "/style.css", "/app.js", "/logo.svg",
+                  "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png"}
+    LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
+
     @app.middleware("http")
     async def auth(request: Request, call_next):
         p = request.url.path
-        public = (p.startswith("/api/health") or p == "/api/login"
-                  or p == "/login" or p.startswith("/static/")
-                  or p in ("/style.css", "/logo.svg", "/favicon.svg",
-                           "/favicon.ico"))
-        if not public:
-            ok = (request.headers.get("authorization") == f"Bearer {token}"
-                  or request.cookies.get("qlab_token") == token
-                  or request.query_params.get("token") == token)
-            if not ok:
-                if p.startswith("/api/"):
-                    return JSONResponse({"detail": "unauthorized"}, 401)
-                from fastapi.responses import RedirectResponse
-                return RedirectResponse("/login")
+        host = (request.headers.get("host") or "").rsplit(":", 1)[0].strip("[]")
+        if host not in LOCAL_HOSTS:
+            return JSONResponse({"detail": "forbidden host"}, 403)
+        if request.method in ("POST", "PUT", "DELETE", "PATCH"):
+            origin = request.headers.get("origin")
+            if origin is not None:
+                oh = (origin.split("://", 1)[-1]
+                      .rsplit(":", 1)[0].strip("[]"))
+                if oh not in LOCAL_HOSTS:
+                    return JSONResponse({"detail": "forbidden origin"}, 403)
+        if p in OPEN_PATHS or p.startswith("/static/"):
+            return await call_next(request)
+        tok = ((request.headers.get("authorization") or "")
+               .removeprefix("Bearer ").strip()
+               or request.cookies.get("qlab_token")
+               or request.query_params.get("token"))
+        if not tok or not hmac.compare_digest(tok, token):
+            if p.startswith("/api/") or request.method != "GET":
+                return JSONResponse({"detail": "unauthorized — run "
+                                            "`qlab token` for the API token"}, 401)
+            from fastapi.responses import RedirectResponse
+            return RedirectResponse("/login")
         return await call_next(request)
 
     @app.on_event("startup")
@@ -345,7 +363,7 @@ def create_app(cfg: Config | None = None) -> FastAPI:
     def login(body: LoginBody):
         if hmac.compare_digest(body.token.strip(), token):
             r = JSONResponse({"ok": True})
-            r.set_cookie("qlab_token", token, httponly=True, samesite="lax")
+            r.set_cookie("qlab_token", token, httponly=True, samesite="strict")
             return r
         return JSONResponse({"ok": False}, 401)
 

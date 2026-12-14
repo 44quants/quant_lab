@@ -15,6 +15,7 @@ export async function api(path, opts = {}) {
     ...opts,
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
+  if (r.status === 401) { location.href = "/login"; throw new Error("auth"); }
   let data = null;
   try { data = await r.json(); } catch (e) { /* empty */ }
   if (!r.ok) {
@@ -34,6 +35,7 @@ export async function apiStream(path, body, onChunk, signal) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body), signal,
   });
+  if (r.status === 401) { location.href = "/login"; throw new Error("auth"); }
   if (!r.ok || !r.body) {
     let data = null;
     try { data = await r.json(); } catch (e) {}
@@ -477,6 +479,16 @@ function about() {
 }
 
 async function boot() {
+  // one-click login: /?token=<tok> → trade for the cookie, scrub the URL
+  const tok = new URLSearchParams(location.search).get("token");
+  if (tok) {
+    try {
+      await fetch("/api/login", { method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: tok }) });
+    } catch (e) {}
+    history.replaceState(null, "", location.pathname + location.hash);
+  }
   document.getElementById("nav-about")?.addEventListener("click", about);
   paintNav();
   pollStatus();
