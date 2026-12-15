@@ -141,6 +141,16 @@ class Bus:
         if q in self._subs:
             self._subs.remove(q)
 
+    SHUTDOWN: dict = {"type": "__shutdown__"}
+
+    def close(self) -> None:
+        """Wake SSE subscribers so their request tasks end on shutdown."""
+        for q in list(self._subs):
+            try:
+                q.put_nowait(self.SHUTDOWN)
+            except asyncio.QueueFull:
+                pass
+
 
 class State:
     def __init__(self, cfg: Config):
@@ -324,6 +334,7 @@ def create_app(cfg: Config | None = None) -> FastAPI:
 
     app = FastAPI(title="QuantLab", version=__version__)
     app.state.ql = state
+    app.state.bus = state.bus
 
     # ------------------------------------------------------------ auth
     # Token auth + host/origin guards. Localhost-only doesn't stop drive-by
@@ -430,6 +441,8 @@ def create_app(cfg: Config | None = None) -> FastAPI:
                         break
                     try:
                         ev = await asyncio.wait_for(q.get(), timeout=15)
+                        if ev is Bus.SHUTDOWN:
+                            break
                         yield f"data: {json.dumps(ev)}\n\n"
                     except asyncio.TimeoutError:
                         yield ": ping\n\n"
@@ -676,4 +689,13 @@ def serve(cfg: Config | None = None) -> None:
     tok = ensure_token(cfg.conf_dir)
     print(f"QuantLab → http://127.0.0.1:{cfg.port}", flush=True)
     print(f"login → http://127.0.0.1:{cfg.port}/?token={tok}", flush=True)
-    uvicorn.run(app, host="127.0.0.1", port=cfg.port, log_level="warning")
+    # open SSE connections hold the shutdown otherwise → zombie daemon;
+    # closing the bus lets their tasks end before the graceful timeout
+    class _Server(uvicorn.Server):
+        async def shutdown(self, sockets=None) -> None:
+            app.state.bus.close()
+            await super().shutdown(sockets)
+
+    _Server(uvicorn.Config(app, host="127.0.0.1", port=cfg.port,
+                           log_level="warning",
+                           timeout_graceful_shutdown=3)).run()
