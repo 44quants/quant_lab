@@ -212,7 +212,7 @@ export default async function render(root) {
     msgs.push({ role: "user", content: text });
     paintScript();
     try {
-      const r = await post("/api/chat", { model, messages: msgs,
+      const r = await post("/api/chat", { model, think: false, messages: msgs,
         options: { num_predict: 140, temperature: 0.7 } });
       thinking.remove();
       log.appendChild(h(`<div class="chat-msg bot"><div class="who">${esc(model)} · local</div>${esc(r.reply) || "<span class='dim'>(empty reply)</span>"}</div>`));
@@ -263,7 +263,7 @@ export default async function render(root) {
     if (sys) mm.push({ role: "system", content: sys });
     mm.push({ role: "user", content: q });
     try {
-      const r = await post("/api/chat", { model, messages: mm,
+      const r = await post("/api/chat", { model, think: false, messages: mm,
         options: { num_predict: 160, temperature: 0.8 } });
       paOut.innerHTML = `<div class="script" style="margin:-4px -4px 8px">
         <div class="sline sys" data-tip="${esc(sys || "(no system line sent)")}"><span class="sr">hidden</span>
@@ -363,7 +363,7 @@ export default async function render(root) {
     const cap = +dkCtx.value, nFill = +dkFill.value;
     dres.innerHTML = `<span class="chat-thinking">burying the secret <i>●</i><i>●</i><i>●</i></span>`;
     try {
-      const r = await post("/api/chat", { model, messages: deskMessages(nFill),
+      const r = await post("/api/chat", { model, think: false, messages: deskMessages(nFill),
         options: { num_ctx: cap, temperature: 0, num_predict: 60 } });
       const pt = r.metrics?.prompt_tokens;
       drawDesk(pt);

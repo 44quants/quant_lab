@@ -284,7 +284,7 @@ export default async function render(root) {
     const model = root.querySelector("#g-model")?.value || QL.teach;
     hout.innerHTML = `<span class="cursor"></span>`;
     try {
-      const r = await post("/api/chat", { model, options: { num_predict: 90, temperature: 0.8 },
+      const r = await post("/api/chat", { model, think: false, options: { num_predict: 90, temperature: 0.8 },
         messages: [{ role: "user", content: hsel }] });
       hout.innerHTML = `${esc(r.reply)}<div class="chat-metrics">
         <span>↑ it <b>answered</b> — fluently, confidently, and unconstrained by truth.

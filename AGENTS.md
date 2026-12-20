@@ -2,7 +2,7 @@
 
 QuantLab is an interactive course that teaches how neural networks,
 ollama and local models really work. Motto: "Unmagic AI" — students
-progress through 8 tabs (26 quests) from total beginner to expert, with
+progress through 11 tabs (36 quests) from total beginner to expert, with
 real experiments on the local ollama instance.
 
 ## Stack
@@ -26,7 +26,8 @@ need a reason.
   `data_dir` in config.toml.
   `journal` (experiment
   records) + `measurements` (VRAM measures).
-- **Tabs**: `#/start tokens chat neuron grow anatomy generate hardware`;
+- **Tabs**: `#/start tokens chat neuron grow anatomy generate hardware
+  think shape scale`;
   hash-routed, each `t_*.js` module renders into `#app`, `cleanup(fn)`
   registers teardown. Progress in `localStorage[qlab_progress_v1]`.
 
@@ -94,6 +95,28 @@ curl -N -H "$H" :8402/api/events     # SSE: pull/measure progress
   `rsvg-convert -w 512 -h 512 qlab/web/logo.svg | magick png:- -trim
   +repage -resize 240x240 -gravity center -background none -extent
   256x256 qlab/web/apple-touch-icon.png`
+- **Advanced tabs (think/shape/scale)** — hard-won rules:
+  - ALWAYS pass `think: false` in `/api/chat` experiments that cap
+    num_predict or compare visible answers: native-thinking models
+    (qwen3.5, qwen4…) burn the whole budget on hidden reasoning and the
+    visible reply comes back EMPTY. Only the Think tab's dissection
+    passes `think: true` deliberately.
+  - The FIRST generation after a model load is 10-15× distorted (memory
+    organization) — prefill numbers like 0.9 tok/s on a warm-capable
+    machine mean "cold", not "slow". Any timing experiment must fire a
+    throwaway warm-up generation first (t_scale does this everywhere).
+  - `ollama tok_per_s` measures decode once the sequence RUNS — it hides
+    queue wait. For concurrency cost use tokens/wall-clock per user.
+  - Modern aligned models (llama3.1, qwen3.5) actively RESIST sycophancy
+    bait even on subjective questions — the experiment teaches all three
+    outcomes (flip / held / never-stood) rather than promising a flip.
+  - MoE speed is host-dependent: qwen4-256k:35b-a3b measured 95.9 tok/s
+    vs llama3.1:8b's 136.8 (the canonical lesson) only with ctx 8192 on
+    clean VRAM; at its default 256k context the same model managed 17.6.
+    256k of KV cache cost ~7 GB extra VRAM here.
+  - qwen4-256k counts as a thinking model too — generations can return
+    empty `response` with all tokens in hidden reasoning.
+  - `/api/journal` POST requires `data` to be a dict — arrays 422.
 - Selenium harness: `uv run python tests/shot.py [WxH] [tab...]` →
   `tests/shots/<tab>@WxH.png` (chromium+chromedriver at /usr/bin;
   reads the token itself, navigates `/#/<tab>`). Functional driver:

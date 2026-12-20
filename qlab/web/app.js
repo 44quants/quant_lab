@@ -185,6 +185,9 @@ export const QUESTS = {
   anatomy:  ["toured", "quantized", "kvd"],
   generate: ["streamed", "seeded", "cooked", "fooled"],
   hardware: ["mapped", "loaded", "measured"],
+  think:    ["dueled", "native", "serum", "sycophant"],
+  shape:    ["rawbase", "judged", "copied"],
+  scale:    ["twospeeds", "carpool", "experts"],
 };
 
 export const QUEST_TEXT = {
@@ -196,6 +199,9 @@ export const QUEST_TEXT = {
   anatomy:  { toured: "tour a real transformer", quantized: "shrink a weight", kvd: "size a KV cache" },
   generate: { streamed: "watch tokens being born", seeded: "prove determinism", cooked: "crank the temperature", fooled: "watch it hallucinate" },
   hardware: { mapped: "map your machine", loaded: "load a model for real", measured: "measure the VRAM cost" },
+  think:    { dueled: "race direct answer vs thinking out loud", native: "dissect a native thinking model", serum: "measure the confidence of a lie", sycophant: "catch it telling you what you want to hear" },
+  shape:    { rawbase: "meet the base model under the assistant", judged: "train a reward model with your own clicks", copied: "copy a teacher through text alone" },
+  scale:    { twospeeds: "measure prefill vs decode speed", carpool: "test what concurrent users cost", experts: "watch a token pick its experts" },
 };
 
 const PROG_KEY = "qlab_progress_v1";
@@ -424,6 +430,9 @@ const ROUTES = {
   anatomy:  () => import("./t_anatomy.js"),
   generate: () => import("./t_generate.js"),
   hardware: () => import("./t_hardware.js"),
+  think:    () => import("./t_think.js"),
+  shape:    () => import("./t_shape.js"),
+  scale:    () => import("./t_scale.js"),
 };
 
 let currentCleanup = null;

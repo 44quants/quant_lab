@@ -247,7 +247,7 @@ export default async function render(root) {
     lcRes.innerHTML = `<div class="chat-thinking">counting (blind) <i>●</i><i>●</i><i>●</i></div>`;
     const truth = [...word.toLowerCase()].filter(ch => ch === letter.toLowerCase()).length;
     try {
-      const r = await post("/api/chat", { model, messages: [{ role: "user",
+      const r = await post("/api/chat", { model, think: false, messages: [{ role: "user",
         content: `How many times does the letter "${letter}" appear in the word "${word}"? Answer with just the number.` }],
         options: { num_predict: 60, temperature: 0 } });
       const said = (r.reply.match(/-?\d+/) || [])[0];

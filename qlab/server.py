@@ -60,6 +60,7 @@ class ChatBody(BaseModel):
     messages: list[dict]
     options: dict | None = None
     keep_alive: str | None = None
+    think: bool | None = None
 
 
 class GenBody(BaseModel):
@@ -536,9 +537,14 @@ def create_app(cfg: Config | None = None) -> FastAPI:
                                   options=_clean_options(body.options),
                                   keep_alive=body.keep_alive
                                   if body.keep_alive is not None
-                                  else state.cfg.keep_alive)
-            return {"reply": (r.get("message") or {}).get("content") or "",
-                    "metrics": _metrics(r)}
+                                  else state.cfg.keep_alive,
+                                  think=body.think)
+            msg = r.get("message") or {}
+            out = {"reply": msg.get("content") or "",
+                   "metrics": _metrics(r)}
+            if msg.get("thinking"):
+                out["thinking"] = msg["thinking"]
+            return out
         except Exception as e:
             return _chat_or_gen_error(e)
 

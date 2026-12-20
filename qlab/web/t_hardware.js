@@ -1,6 +1,6 @@
 /* Tab 7 — Hardware: where models physically live. Load/unload for real,
    and measure what a load costs in VRAM. */
-import { QL, esc, h, get, post, fmt, labHead, modelPick, PROG, toast,
+import { QL, esc, h, get, post, fmt, labHead, nextUp, modelPick, PROG, toast,
          confirmDlg, onEvent, cleanup, ollamaGuard, journal,
          refreshModels } from "./app.js";
 
@@ -64,16 +64,17 @@ export default async function render(root) {
       </div>
 
       <div class="card col-12 learn" style="text-align:center">
-        <div class="big-q">End of the path. A model is a file of numbers;
-        ollama is the program; training grew the numbers; your GPU does the
-        math. There was never any magic — and now you can prove it, with
-        measurements.</div>
-        <div class="dim" style="font-size:11px;margin-top:8px">where next:
-          <b>quant_fit</b> predicts which models fit your VRAM before loading
-          · <b>quant_flow</b> wires models into agent pipelines ·
-          <b>quant_sieve</b> benchmarks them honestly</div>
+        <div class="big-q">A model is a file of numbers; ollama is the program;
+        training grew the numbers; your GPU does the math. The beginner's path
+        ends here — but the machine has deeper rooms: why it lies, how it gets
+        manners, and what its speed is made of.</div>
+        <div class="dim" style="font-size:11px;margin-top:8px">the advanced path:
+          <a class="inline" href="#/think"><b>Think</b></a> — reasoning & truth ·
+          <a class="inline" href="#/shape"><b>Shape</b></a> — alignment & copying ·
+          <a class="inline" href="#/scale"><b>Scale</b></a> — speed & size tricks</div>
       </div>
     </div>
+    ${nextUp("think", "Think — does it think, and when does it lie?")}
   </div></div>`;
 
   const NS = "http://www.w3.org/2000/svg";

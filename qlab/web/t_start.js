@@ -32,8 +32,9 @@ export default async function render(root) {
     ${labHead("start", "level 0 · you just installed ollama", "AI, unmagicked",
       `AI isn't a mind and it isn't magic — it's a <b>computer program</b> plus a
        very large <b>file of numbers</b>. ChatGPT is that too; it just runs in
-       someone's datacenter. Yours runs <i>here</i>. Eight levels, left to
-       right — each one unmagicks a piece. Let's prove it.`)}
+       someone's datacenter. Yours runs <i>here</i>. Eleven levels, left to
+       right — eight unmagic the basics, three go deeper than most engineers
+       ever look. Let's prove it.`)}
 
     <div class="lab-grid">
       <div class="card col-7 learn">
@@ -158,7 +159,7 @@ export default async function render(root) {
     log.scrollTop = log.scrollHeight;
     msgs.push({ role: "user", content: text });
     try {
-      const r = await post("/api/chat", { model, messages: msgs,
+      const r = await post("/api/chat", { model, think: false, messages: msgs,
         options: { num_predict: 220, temperature: 0.7 } });
       thinking.remove();
       log.appendChild(h(`<div class="chat-msg bot"><div class="who">${esc(model)} · local</div>${esc(r.reply) || "<span class='dim'>(empty reply)</span>"}</div>`));

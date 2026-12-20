@@ -101,11 +101,14 @@ class OllamaClient:
     # ---------------- inference
 
     def chat(self, model: str, messages: list[dict], options: dict | None = None,
-             keep_alive: str | None = None) -> dict:
+             keep_alive: str | None = None,
+             think: bool | None = None) -> dict:
         body: dict[str, Any] = {"model": model, "messages": messages,
                                 "stream": False}
         if options:
             body["options"] = options
+        if think is not None:
+            body["think"] = think
         if keep_alive is not None:
             body["keep_alive"] = keep_alive
         r = self._client.post("/api/chat", json=body,
