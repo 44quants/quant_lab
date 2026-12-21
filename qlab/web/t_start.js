@@ -1,8 +1,71 @@
 /* Tab 1 — Start: "AI, unmagicked". What a model is + first local chat. */
 import { QL, esc, h, post, fmt, labHead, nextUp, modelPick, metricsStrip,
-         PROG, ollamaGuard, journal, toast, getArch } from "./app.js";
+         PROG, ollamaGuard, journal, toast, getArch, UNITS, TRACKS, QUESTS } from "./app.js";
 
 const CELLS = 80;   // cells in the "file of numbers" strip
+
+/* ---------------- the path map ---------------- */
+function unitState(u) {
+  const qs = QUESTS[u.id] || [];
+  const done = qs.filter(q => PROG.has(u.id, q)).length;
+  const needsMissing = u.needs.filter(n => {
+    const nqs = QUESTS[n] || [];
+    return nqs.some(q => !PROG.has(n, q));
+  });
+  return {
+    done: done === qs.length && qs.length > 0,
+    started: done > 0 && done < qs.length,
+    nDone: done, nTotal: qs.length,
+    locked: needsMissing.length > 0,
+    needsMissing,
+  };
+}
+
+function pathMap() {
+  const states = Object.fromEntries(UNITS.map(u => [u.id, unitState(u)]));
+  /* you-are-here: first unit in path order not fully done, warm-ups complete */
+  const cur = UNITS.find(u => !states[u.id].done && !states[u.id].locked)
+           || UNITS.find(u => !states[u.id].done);
+  const lanes = Object.entries(TRACKS).map(([tk, t]) => {
+    const units = UNITS.filter(u => u.track === tk);
+    const nodes = units.map((u, i) => {
+      const st = states[u.id];
+      const cls = st.done ? "done" : st.started ? "started" : st.locked ? "locked" : "";
+      const isCur = cur && u.id === cur.id && !st.done;
+      return `
+        <a class="pnode ${cls}${isCur ? " cur" : ""}" href="#/${u.id}"
+           style="${isCur ? `--nodec:${t.color}` : ""}">
+          ${isCur ? `<span class="pcur-tag" style="background:${t.color}">you are here</span>` : ""}
+          <span class="pn-num" style="color:${t.color}">${i + 1}</span>
+          <div class="pn-t">${esc(u.title)}</div>
+          <div class="pn-tag">${esc(u.tagline)}</div>
+          <div class="pn-meta">
+            <span class="pn-q${st.done ? " ok" : ""}">${st.nDone}/${st.nTotal} quests</span>
+            <span class="pn-min">~${u.minutes} min</span>
+          </div>
+          ${st.locked ? `<div class="pn-need">warms up with: ${st.needsMissing.map(esc).join(", ")}</div>` : ""}
+        </a>`;
+    }).join("");
+    return `<div class="plane">
+      <div class="plane-h">
+        <span class="plane-dot" style="background:${t.color}"></span>
+        <b>${esc(t.title)}</b>
+        <span class="plane-aud">${esc(t.audience)}</span>
+      </div>
+      <div class="plane-nodes">${nodes}</div>
+    </div>`;
+  }).join("");
+  const anyProgress = UNITS.some(u => states[u.id].nDone > 0);
+  return `<div class="pmap" id="pmap">
+    <div class="pmap-head">
+      <h2>your path</h2>
+      ${anyProgress && cur ? `<a class="pmap-cont" href="#/${cur.id}">continue: ${esc(cur.title)} →</a>` : ""}
+      ${!anyProgress ? `<span class="dim" style="font-size:11px">begin at Start — everything else unlocks naturally. You can peek anywhere; the order is a suggestion, not a wall.</span>` : ""}
+    </div>
+    ${lanes}
+  </div>`;
+}
+
 
 function fileViz(models) {
   return `<div class="learn" style="margin-bottom:8px">
@@ -35,6 +98,8 @@ export default async function render(root) {
        someone's datacenter. Yours runs <i>here</i>. Eleven levels, left to
        right — eight unmagic the basics, three go deeper than most engineers
        ever look. Let's prove it.`)}
+
+    ${pathMap()}
 
     <div class="lab-grid">
       <div class="card col-7 learn">
