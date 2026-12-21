@@ -222,7 +222,7 @@ export default async function render(root) {
 
   function drawTable() {
     if (!QL.models.length) { mtable.innerHTML = ollamaGuard(); return; }
-    mtable.innerHTML = `<table><thead><tr>
+    mtable.innerHTML = `<div class="twrap"><table><thead><tr>
       <th>model</th><th class="num">file</th><th>quant</th><th class="num">params</th>
       <th>state</th><th></th></tr></thead><tbody>
       ${QL.models.map(m => `<tr data-name="${esc(m.name)}">
@@ -236,7 +236,7 @@ export default async function render(root) {
         <td style="white-space:nowrap">${m.loaded
           ? `<button class="mini danger" data-act="unload">unload</button>`
           : `<button class="mini" data-act="load">load</button>`}</td>
-      </tr>`).join("")}</tbody></table>`;
+      </tr>`).join("")}</tbody></table></div>`;
     mtable.querySelectorAll("button[data-act]").forEach(b =>
       b.addEventListener("click", () => act(b.dataset.act,
         b.closest("tr").dataset.name, b)));
@@ -319,13 +319,13 @@ export default async function render(root) {
     const el2 = root.querySelector("#mm-hist");
     try {
       const d = await get("/api/measurements");
-      el2.innerHTML = d.items.length ? `<table><thead><tr>
+      el2.innerHTML = d.items.length ? `<div class="twrap"><table><thead><tr>
         <th>when</th><th>model</th><th class="num">ctx</th><th class="num">VRAM</th></tr></thead>
         <tbody>${d.items.slice(0, 10).map(v => `<tr>
           <td class="mono" style="font-size:10.5px">${new Date(v.ts * 1000).toLocaleString(undefined, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
           <td class="mono" style="font-size:11px">${esc(v.model)}</td>
           <td class="num">${fmt.ctx(v.ctx)}</td>
-          <td class="num acc">${fmt.gb(v.data?.ps_vram_gb)}</td></tr>`).join("")}</tbody></table>`
+          <td class="num acc">${fmt.gb(v.data?.ps_vram_gb)}</td></tr>`).join("")}</tbody></table></div>`
         : `<div class="dim" style="font-size:11px">no measurements yet — run the experiment.</div>`;
     } catch (e) { el2.innerHTML = `<div class="dim">${esc(e.message)}</div>`; }
   }
