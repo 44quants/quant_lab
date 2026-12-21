@@ -2,7 +2,7 @@
    determinism, speed, and the confident lie. */
 import { QL, esc, h, post, apiStream, fmt, labHead, synthesis, modelPick,
          probBars, metricsStrip, PROG, ollamaGuard, journal, toast,
-         cleanup, deeper, predictHTML, wirePredict } from "./app.js";
+         cleanup, deeper, predictHTML, wirePredict, reel } from "./app.js";
 
 export default async function render(root) {
   const models = QL.models;
@@ -60,6 +60,15 @@ export default async function render(root) {
           in the dice factory below.</p>
           <p><b>Seed</b> fixes the dice. Same prompt + same seed + same
           temperature ⇒ <b>identical output</b>. It's a program, not a mood.</p>
+          ${reel("Star Wars", 1977, `
+            <p>C-3PO — <i>"fluent in over six million forms of communication"</i> —
+            is accidentally the best mental model of an LLM in all of cinema: a
+            protocol droid. Fluency is his entire job; truth isn't in the spec.
+            He translates perfectly, complains constantly — and he would
+            absolutely tell you a strawberry has two r's, with total confidence.</p>
+            <p><span class="reel-right">What the movie never imagined:</span> the
+            golden fluent talker became real — and it rolls dice for every
+            single word it says.</p>`)}
         </div>
         <div class="card exp">
           <h3><span class="exp-tag sim">TOY</span> the dice factory — build softmax with your hands</h3>

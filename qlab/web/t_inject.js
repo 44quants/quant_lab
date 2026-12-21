@@ -66,6 +66,10 @@ export default async function render(root) {
         model with instructions.</b> Every "never reveal" written into the
         stream can be argued away by more stream. Real defenses have to
         live outside — that's where this lesson ends.</p>
+        <p class="dim" style="font-size:11px">Hackers (1995) promised you'd
+        "hack the planet" with a skateboard and a password. The real 21st-century
+        version is quieter: you talk the machine open in plain English.
+        Skateboard optional.</p>
         <div class="big-q">Every chatbot you've ever used has a page of
         hidden instructions at the top of its desk. Some of them contain
         secrets. All of them can be talked out of it.</div>

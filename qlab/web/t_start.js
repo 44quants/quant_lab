@@ -133,6 +133,9 @@ export default async function render(root) {
       <div class="card col-5 exp">
         <h3><span class="exp-tag real">REAL</span> open the box</h3>
         ${models.length ? fileViz(models) : ollamaGuard()}
+        <p class="dim" style="font-size:10.5px;margin-top:8px">Every file above is
+        <b>open weights</b> — inspectable, copyable, yours. The open-source dream
+        that Antitrust (2001) made a thriller out of? It quietly happened.</p>
       </div>
 
       <div class="card col-6 exp">
