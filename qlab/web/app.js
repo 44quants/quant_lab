@@ -490,6 +490,13 @@ const RECALLS = {
       name once the desk filled up. Do you remember where the name went? Today the question is
       different: what does the machine do when the problem is <b>hard</b>?`,
   },
+  inject: {
+    kind: "judge", from: "shape",
+    text: d => `In Shape you trained a reward model with your own clicks —
+      and watched it learn to hack <i>you</i>. Now the deeper cut: if the
+      machine's manners are only a pressure, <b>who holds the line when the
+      pressure is pushed?</b> Nobody inside. Let us show you.`,
+  },
   scale: {
     kind: "measure", from: "hardware",
     text: d => `Your own bench measured it: ${esc(d.model)} at ${fmt.ctx(d.ctx)} context costs
@@ -681,6 +688,7 @@ const ROUTES = {
   think:    () => import("./t_think.js"),
   truth:    () => import("./t_truth.js"),
   shape:    () => import("./t_shape.js"),
+  inject:   () => import("./t_inject.js"),
   scale:    () => import("./t_scale.js"),
   clinic:   () => import("./t_clinic.js"),
 };

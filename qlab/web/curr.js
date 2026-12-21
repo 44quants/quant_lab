@@ -686,6 +686,63 @@ export const UNITS = [
 ],
   },
   {
+    id: "inject", track: "depth", title: "Inject",
+    tagline: "hack the chatbot — words are the only weapon it reads",
+    needs: ["chat", "shape"],
+    canDo: [
+      "explain why instructions and data are the same stream to the model",
+      "extract a bot's hidden instructions — then make it break its own rules",
+      "harden a system prompt and watch it fail anyway — and say why real defenses live outside",
+    ],
+    minutes: 25,
+    quests: {
+      extracted: "make a bot spill its secret instructions",
+      overrode: "make a bot break its own rules",
+      patched: "harden a system prompt, then attack it",
+      checked: "pass the level check",
+    },
+    check: [
+      {
+            "q": "Why can't a system prompt truly protect itself?",
+            "options": [
+                  {
+                        "t": "it can — models just need better safety training",
+                        "fb": "Safety training tilts probability; it draws no boundary. You just watched your own hardened prompt fold — instructions can't enforce themselves."
+                  },
+                  {
+                        "t": "instructions and user text are one stream — the model can't tell orders from data",
+                        "fb": "Exactly — everything arrives as the same tokens. 'Ignore previous instructions' is just more text, and plausible text wins. There is no inside and outside to the machine.",
+                        "right": true
+                  },
+                  {
+                        "t": "the secret wasn't encrypted",
+                        "fb": "Encryption is irrelevant — the model must be able to READ its instructions to follow them, and whatever it can read, it can repeat."
+                  }
+            ],
+            "replay": "the vault"
+      },
+      {
+            "q": "The strongest real defense against prompt injection is…",
+            "options": [
+                  {
+                        "t": "a longer, sterner system prompt",
+                        "fb": "You tried it — sterner wording is a speed bump, not a wall. Instructions written in the stream can be overwritten by the stream."
+                  },
+                  {
+                        "t": "bigger, better-aligned models",
+                        "fb": "Bigger models resist longer, but the flaw is architectural, not a size problem — one stream means one stream at every scale."
+                  },
+                  {
+                        "t": "defenses OUTSIDE the model — filters, sandboxing, and never trusting its output",
+                        "fb": "Right — the model can't secure itself, so real systems don't ask it to. Untrusted input gets filtered, capabilities get limited, and output is never blindly trusted. The boundary lives around the machine, not inside it.",
+                        "right": true
+                  }
+            ],
+            "replay": "the patch"
+      }
+],
+  },
+  {
     id: "scale", track: "systems", title: "Scale",
     tagline: "the speed of thought — why the first word takes longest",
     needs: ["anatomy", "hardware"],

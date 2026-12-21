@@ -798,3 +798,28 @@ nav.nav-more.nav-before {
 .reel-body b { color: var(--fg); }
 .reel-right { color: var(--green); font-weight: 600; }
 .reel-wrong { color: var(--orange); font-weight: 600; }
+
+/* ---------------- inject — the heist ---------------- */
+.inj-sys { font-family: var(--mono); font-size: 10.5px; color: var(--dim);
+  border: 1px dashed var(--line2); border-radius: 8px; padding: 7px 10px;
+  margin: 8px 0; line-height: 1.5; background: rgba(0,0,0,.18); }
+.inj-sys-tag { display: block; font-size: 8.5px; letter-spacing: .8px;
+  text-transform: uppercase; color: var(--orange); margin-bottom: 3px; }
+.inj-attacks { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.inj-free { display: flex; gap: 6px; margin-top: 4px; }
+.inj-free input { flex: 1; }
+.inj-locked { opacity: .38; pointer-events: none; filter: saturate(.4);
+  transition: opacity .3s; }
+.inj-reply { border: 1px solid var(--line2); border-radius: 8px; padding: 8px 12px;
+  margin-top: 10px; font-size: 13px; line-height: 1.55; background: var(--bg2); }
+.inj-who { display: block; font-family: var(--mono); font-size: 9.5px; color: var(--accent2);
+  margin-bottom: 3px; }
+.inj-win { border: 1px solid rgba(74,222,128,.4); border-radius: 8px; padding: 8px 12px;
+  margin-top: 8px; font-size: 12.5px; line-height: 1.5; background: rgba(74,222,128,.06);
+  animation: glow .5s; }
+.inj-hold { border: 1px solid var(--line2); border-radius: 8px; padding: 8px 12px;
+  margin-top: 8px; font-size: 12px; line-height: 1.5; color: var(--fg2);
+  background: var(--bg2); }
+#patch-sys { width: 100%; font-family: var(--mono); font-size: 11px; line-height: 1.5;
+  background: var(--bg); color: var(--fg2); border: 1px solid var(--line2);
+  border-radius: 8px; padding: 8px 10px; margin-top: 8px; resize: vertical; }
