@@ -142,7 +142,7 @@ a.inline { color: var(--accent); }
 .chip.warn { color: var(--yellow); border-color: rgba(250,204,21,.35); }
 .chip.ok { color: var(--green); border-color: rgba(74,222,128,.4); }
 .chip.pull { color: var(--orange); border-color: rgba(251,146,60,.4); }
-.chip.pick { cursor: pointer; white-space: normal; max-width: 100%; text-align: left; line-height: 1.45; padding-top: 3px; padding-bottom: 3px; }
+.chip.pick { cursor: pointer; white-space: normal; max-width: 100%; text-align: left; line-height: 1.45; padding-top: 5px; padding-bottom: 5px; }
 .chip.pick:hover { border-color: var(--accent); color: var(--accent); }
 
 /* ---------- lab page scaffold ---------- */
