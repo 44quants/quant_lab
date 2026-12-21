@@ -1,7 +1,8 @@
 /* Tab 11 — Scale: the systems view. Prefill vs decode (compute vs bandwidth),
    micro-batching, concurrency economics, and Mixture-of-Experts vs dense. */
 import { QL, esc, get, post, fmt, labHead, modelPick,
-         PROG, ollamaGuard, journal, getArch, cleanup } from "./app.js";
+         PROG, ollamaGuard, journal, getArch, cleanup,
+         deeper } from "./app.js";
 
 /* filler prompt of ~nTokens — repetitive but natural text */
 const FILLER_P = `The history of computing is a story of abstraction. First we moved
@@ -73,6 +74,20 @@ export default async function render(root) {
         <div class="big-q">Decode is a bandwidth problem wearing a compute
         costume. Everything in fast inference — KV cache, quantization, MoE,
         batching — is a way to read fewer bytes per token.</div>
+        ${deeper("the arithmetic of why — bytes vs operations", `
+          <p>An 8B model at 4-bit quantization is ~4 GB of weights. Every single
+          decoded token must <b>read all of them</b> — but the math per token is
+          only ~2 operations per parameter (~16 billion operations). Sounds like
+          a lot? A 3090 does ~35 <i>trillion</i> operations per second — the
+          arithmetic finishes in half a millisecond. Meanwhile its memory bus
+          moves ~1 TB/s, so reading 4 GB takes ~4 milliseconds. <b>The memory
+          bus is 8× slower to deliver the numbers than the lanes are to crunch
+          them</b> — the lanes spend most of each token waiting for food.</p>
+          <div class="math">decode time/token ≈ weight bytes ÷ memory bandwidth</div>
+          <p>Precisely why quantization is a speed trick, not just a storage
+          trick: 4-bit weights are 4× fewer bytes to read per token. And why
+          batching works: feed 8 users' tokens in one pass and the same weight-read
+          feeds 8 computations — nearly free throughput.</p>`)}
       </div>
 
       <div class="card col-7 exp">

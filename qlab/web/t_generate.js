@@ -2,7 +2,7 @@
    determinism, speed, and the confident lie. */
 import { QL, esc, h, post, apiStream, fmt, labHead, nextUp, modelPick,
          probBars, metricsStrip, PROG, ollamaGuard, journal, toast,
-         cleanup } from "./app.js";
+         cleanup, deeper } from "./app.js";
 
 export default async function render(root) {
   const models = QL.models;
@@ -47,16 +47,45 @@ export default async function render(root) {
       <div class="col-5" style="display:flex;flex-direction:column;gap:12px">
         <div class="card learn">
           <h2>reading the dice</h2>
-          <p>After each pass the model holds a raw score (<i>logit</i>) for
-          <b>every</b> token in its vocabulary; <b>softmax</b> — e<sup>score</sup>
-          normalized over all tokens — turns them into probabilities that sum
-          to 1. The bars under a produced token are those probabilities.
-          <b>Temperature</b> reshapes that
-          distribution: <span class="w">0 = always take the argmax</span>
-          (boring, deterministic), <span class="w">>1 = flatten</span> (wilder
-          picks). <b>top_p</b> throws away the long tail.</p>
+          <p>After each pass the model holds a raw score (a <i>logit</i>) for
+          <b>every</b> token in its vocabulary — how much it "wants" each one.
+          Then a rule called <b>softmax</b> turns scores into chances: bigger
+          score, much bigger chance — and all the chances together make
+          exactly 100%. The bars under a produced token are those chances.
+          <b>Temperature</b> bends the rule: <span class="w">cold = the top
+          score wins everything</span> (boring, predictable),
+          <span class="w">hot = chances flatten out</span> (even silly tokens
+          get lucky). <b>top_p</b> crosses out the long tail before rolling.
+          Don't take any of this on faith — build the rule with your hands
+          in the dice factory below.</p>
           <p><b>Seed</b> fixes the dice. Same prompt + same seed + same
           temperature ⇒ <b>identical output</b>. It's a program, not a mood.</p>
+        </div>
+        <div class="card exp">
+          <h3><span class="exp-tag sim">TOY</span> the dice factory — build softmax with your hands</h3>
+          <div class="exp-hint">The model just read: <i>"the pet I want is a…"</i>
+            and these are its raw scores for what comes next. <b>Drag the scores,
+            bend the temperature, then roll the dice</b> — the machine underneath
+            every answer you've ever seen is exactly this simple.</div>
+          <div id="smx-rows" style="margin-top:8px"></div>
+          <div class="ctl-row" style="margin-top:6px"><label>temperature</label>
+            <input id="smx-t" type="range" min="0.2" max="2" step="0.05" value="1">
+            <span class="val" id="smx-tv">1.0</span></div>
+          <div id="smx-note" class="dim" style="font-size:11px;min-height:15px;margin:2px 0 6px"></div>
+          <div class="btn-row">
+            <button id="smx-roll" class="primary">🎲 roll the dice</button>
+            <button id="smx-roll100">roll 100 times</button>
+          </div>
+          <div id="smx-hist" style="margin-top:8px"></div>
+          ${deeper("the one formula — for when you want it", `
+            <p>Each token's chance is its score, exponentiated, divided by the
+            total of all exponentiated scores:</p>
+            <div class="math">p(token) = e<sup>score ÷ T</sup> ⁄ Σ e<sup>all scores ÷ T</sup></div>
+            <p>Why e? Because e<sup>x</sup> makes every score positive and makes
+            <i>gaps</i> count multiplicatively: a score 2 higher isn't "2 better" —
+            it's <b>e² ≈ 7.4× as likely</b>. Temperature T divides the scores first:
+            small T stretches gaps (winner takes all), large T erases them.
+            That's the entire formula — everything else in generation is bookkeeping.</p>`)}
         </div>
         <div class="card exp">
           <h3><span class="exp-tag real">REAL</span> determinism duel</h3>
@@ -136,6 +165,78 @@ export default async function render(root) {
     stepEls.forEach((g, i) => g.classList.toggle("hot", i === hot));
   }
   function stopPulse() { stepEls.forEach(g => g.classList.remove("hot")); hot = -1; }
+
+  /* ---------------- softmax playground (pure math — works with zero models) ---------------- */
+  const SMX_TOKS = [
+    { t: " cat", s: 2.8 }, { t: " dog", s: 2.2 },
+    { t: " fish", s: 0.4 }, { t: " rock", s: -1.2 },
+  ];
+  const smxRows = root.querySelector("#smx-rows");
+  const smxHist = root.querySelector("#smx-hist");
+  const counts = SMX_TOKS.map(() => 0);
+  let totalRolls = 0;
+
+  function smxProbs() {
+    const T = +root.querySelector("#smx-t").value;
+    const exps = SMX_TOKS.map(x => Math.exp(x.s / T));
+    const sum = exps.reduce((a, b) => a + b, 0);
+    return exps.map(e => e / sum);
+  }
+  function smxPaint() {
+    const T = +root.querySelector("#smx-t").value;
+    root.querySelector("#smx-tv").textContent = T.toFixed(2).replace(/0$/, "");
+    const ps = smxProbs();
+    smxRows.innerHTML = SMX_TOKS.map((x, i) => `
+      <div class="smx-row">
+        <span class="smx-tok mono">${esc(x.t)}</span>
+        <input type="range" min="-4" max="4" step="0.1" value="${x.s}" data-i="${i}" class="smx-sl">
+        <span class="smx-score mono">${x.s.toFixed(1)}</span>
+        <span class="smx-barwrap"><i class="smx-bar" style="width:${(ps[i] * 100).toFixed(1)}%"></i></span>
+        <span class="smx-pct mono">${(ps[i] * 100).toFixed(1)}%</span>
+      </div>`).join("");
+    smxRows.querySelectorAll(".smx-sl").forEach(sl =>
+      sl.addEventListener("input", () => {
+        SMX_TOKS[+sl.dataset.i].s = +sl.value;
+        smxPaint();
+      }));
+    const top = ps.indexOf(Math.max(...ps));
+    const note = root.querySelector("#smx-note");
+    if (T <= 0.35) note.innerHTML = `cold dice — <b class="acc">"${esc(SMX_TOKS[top].t.trim())}" wins
+      ${(ps[top] * 100).toFixed(0)}%</b> of everything. temperature 0 is this, frozen solid: same answer every time.`;
+    else if (T >= 1.55) note.innerHTML = `hot dice — even <b>"rock"</b> has a real chance now.
+      this is why high temperature rambles: the tail gets lucky.`;
+    else note.innerHTML = `gaps rule: a score 1.0 higher is about <b>${Math.exp(1 / T).toFixed(1)}× as likely</b>
+      — try dragging "fish" above "dog" and watch the bars swap.`;
+    /* histogram */
+    if (totalRolls) {
+      smxHist.innerHTML = `<div class="dim mono" style="font-size:10px;margin-bottom:3px">
+          ${totalRolls} rolls — the bars above are the law, the counts below are what luck actually did:</div>` +
+        SMX_TOKS.map((x, i) => `
+        <div class="smx-row" style="opacity:.85">
+          <span class="smx-tok mono">${esc(x.t)}</span><span style="width:0"></span><span></span>
+          <span class="smx-barwrap"><i class="smx-bar hist" style="width:${(counts[i] / totalRolls * 100).toFixed(1)}%"></i></span>
+          <span class="smx-pct mono">${counts[i]}×</span>
+        </div>`).join("");
+    } else smxHist.innerHTML = "";
+  }
+  function smxRollOnce() {
+    const ps = smxProbs();
+    let r = Math.random(), i = 0;
+    for (; i < ps.length - 1; i++) { r -= ps[i]; if (r <= 0) break; }
+    counts[i]++; totalRolls++;
+    return i;
+  }
+  root.querySelector("#smx-roll").addEventListener("click", () => {
+    const i = smxRollOnce(); smxPaint();
+    const rows = smxHist.querySelectorAll(".smx-row");
+    if (rows[i]) { rows[i].style.opacity = "1"; rows[i].style.transition = "none"; }
+  });
+  root.querySelector("#smx-roll100").addEventListener("click", () => {
+    for (let k = 0; k < 100; k++) smxRollOnce();
+    smxPaint();
+  });
+  root.querySelector("#smx-t").addEventListener("input", smxPaint);
+  smxPaint();
 
   if (!models.length) return;
 

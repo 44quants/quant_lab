@@ -584,3 +584,35 @@ td.num, th.num { text-align: right; font-family: var(--mono); white-space: nowra
   .carprow { grid-template-columns: 1fr; gap: 3px; }
   .carprow .cp-val { text-align: left; }
 }
+
+/* ---------------- dig deeper (skippable expert asides) ---------------- */
+.deeper { margin: 10px 0 2px; border: 1px dashed var(--line2); border-radius: 10px;
+  background: rgba(255,255,255,.015); }
+.deeper summary { cursor: pointer; padding: 8px 12px; font-size: 12px; color: var(--fg2);
+  list-style: none; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.deeper summary::-webkit-details-marker { display: none; }
+.deeper summary::after { content: "+"; margin-left: auto; font-family: var(--mono);
+  color: var(--dim); font-size: 13px; }
+.deeper[open] summary::after { content: "–"; }
+.deeper summary:hover { color: var(--fg); }
+.deeper-tag { font-family: var(--mono); font-size: 9px; letter-spacing: .8px;
+  text-transform: uppercase; color: var(--accent2); border: 1px solid var(--accent2);
+  border-radius: 4px; padding: 1px 5px; opacity: .8; flex-shrink: 0; }
+.deeper-skip { font-size: 10px; color: var(--dim); font-style: italic; }
+.deeper-body { padding: 4px 14px 12px; font-size: 12.5px; color: var(--fg2);
+  border-top: 1px dashed var(--line2); }
+.deeper-body p { margin: 8px 0; }
+.deeper-body .math { font-family: var(--mono); font-size: 12px; color: var(--accent);
+  background: var(--bg); border-radius: 6px; padding: 6px 10px; display: inline-block; margin: 4px 0; }
+
+/* ---------------- softmax playground ---------------- */
+.smx-row { display: grid; grid-template-columns: 44px 1fr 34px 90px 44px;
+  align-items: center; gap: 8px; margin: 3px 0; }
+.smx-row .smx-tok { font-size: 12px; color: var(--accent); text-align: right; }
+.smx-row .smx-score { font-size: 11px; color: var(--fg2); text-align: right; }
+.smx-row input[type=range] { width: 100%; }
+.smx-barwrap { height: 12px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+.smx-bar { display: block; height: 100%; background: var(--accent); border-radius: 4px;
+  transition: width .12s; }
+.smx-bar.hist { background: var(--accent2); }
+.smx-pct { font-size: 11px; color: var(--fg); }

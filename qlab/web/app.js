@@ -263,6 +263,13 @@ export function nextUp(tab, label) {
   return `<div class="next-up"><a href="#/${tab}">next: ${esc(label)} <span class="arr">→</span></a></div>`;
 }
 
+/* dig deeper — a skippable expert aside. Nothing inside is ever required
+   for quests or for understanding the main thread; math notation lives
+   here after the visual/experiment has done the teaching. */
+export function deeper(title, innerHtml) {
+  return `<details class="deeper"><summary><span class="deeper-tag">dig deeper</span>${esc(title)}<span class="deeper-skip">skippable — the story doesn't need it</span></summary><div class="deeper-body">${innerHtml}</div></details>`;
+}
+
 export function modelPick(id, opts = {}) {
   const ms = QL.models;
   const sel = `<select id="${id}" class="mpick">${ms.map(m =>

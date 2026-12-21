@@ -1,6 +1,6 @@
 /* Tab 2 — Tokens: text → numbers, and the model's one-chunk-at-a-time guess. */
 import { QL, esc, h, post, fmt, labHead, nextUp, modelPick, probBars,
-         PROG, ollamaGuard, journal, toast, getArch } from "./app.js";
+         PROG, ollamaGuard, journal, toast, getArch, deeper } from "./app.js";
 
 /* illustrative tokenizer — NOT the real vocab (that lives inside the model
    file). Greedy longest-match over a small list of common chunks; falls back
@@ -74,11 +74,20 @@ export default async function render(root) {
         (a row of numbers meaning "what this chunk smells like").</p>
         <p>That's why "how many r's in strawberry" trips chatbots — the model
         never sees letters, only chunks like <span class="w">"straw" + "berry"</span>.</p>
-        <p class="dim">Those embedding vectors aren't arbitrary — training
-        arranged them so meaning becomes <b>geometry</b>: the classic result is
-        that <span class="w">"king" − "man" + "woman" ≈ "queen"</span>. Arithmetic
-        on word-meaning — no symbol table, no dictionary, just directions in
-        number-space.</p>
+        <p class="dim">One more surprise: meanings end up arranged like a map —
+        similar words become nearby arrows in number-space. Nobody designed
+        that map; training arranged it.</p>
+        ${deeper("the famous word arithmetic — king − man + woman ≈ queen", `
+          <p>Because the arrows carry meaning, you can do <b>arithmetic</b> on them.
+          Take the arrow for <i>king</i>, subtract the arrow for <i>man</i>
+          (removing the "male" part), add the arrow for <i>woman</i> — and the
+          closest arrow to the result is <i>queen</i>:</p>
+          <div class="math">vec("king") − vec("man") + vec("woman") ≈ vec("queen")</div>
+          <p>No symbol table, no dictionary — gender, royalty, tense, pluralness
+          all became <b>directions</b> in a few thousand dimensions, because
+          predicting text is easier when the map is organized that way. This is
+          why "embeddings" power search and RAG: nearby arrows mean similar
+          meaning, and "nearby" is a measurement, not an opinion.</p>`)}
       </div>
 
       <div class="card col-5 exp">
