@@ -1,5 +1,5 @@
 /* Tab 5 — Anatomy: inside a real transformer, quantization, KV cache. */
-import { QL, esc, h, fmt, labHead, nextUp, modelPick, PROG, getArch, get,
+import { QL, esc, h, fmt, labHead, synthesis, modelPick, PROG, getArch, get,
          ollamaGuard, toast } from "./app.js";
 
 const QUANTS = [
@@ -72,7 +72,7 @@ export default async function render(root) {
         <div id="kv-out"></div>
       </div>
     </div>
-    ${nextUp("generate", "Generate — the loop that writes text")}
+    ${synthesis("anatomy")}
   </div></div>`;
 
   if (!models.length) return;

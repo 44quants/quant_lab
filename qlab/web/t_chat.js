@@ -1,7 +1,7 @@
 /* Tab 3 — Chat: the polite fiction. The model is stateless; "memory" is the
    app re-sending the whole transcript every turn, personality is a hidden
    system line, and forgetting is the context desk sliding off its edge. */
-import { QL, esc, h, post, fmt, labHead, nextUp, modelPick, metricsStrip,
+import { QL, esc, h, post, fmt, labHead, synthesis, modelPick, metricsStrip,
          PROG, ollamaGuard, journal, toast, getArch } from "./app.js";
 
 /* ---- the desk experiment ---- */
@@ -174,7 +174,7 @@ export default async function render(root) {
           real desk holds <b class="acc">${fmt.num(native)}</b> tokens — you're borrowing a tiny one on purpose.</div>` : ""}` : ollamaGuard()}
       </div>
     </div>
-    ${nextUp("neuron", "Neuron — the smallest thinking machine")}
+    ${synthesis("chat")}
   </div></div>`;
 
   if (!models.length) return;

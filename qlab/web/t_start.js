@@ -1,5 +1,5 @@
 /* Tab 1 — Start: "AI, unmagicked". What a model is + first local chat. */
-import { QL, esc, h, post, fmt, labHead, nextUp, modelPick, metricsStrip,
+import { QL, esc, h, post, fmt, labHead, synthesis, modelPick, metricsStrip,
          PROG, ollamaGuard, journal, toast, getArch, UNITS, TRACKS, QUESTS } from "./app.js";
 
 const CELLS = 80;   // cells in the "file of numbers" strip
@@ -166,7 +166,7 @@ export default async function render(root) {
         Welcome to the lab.</div>
       </div>
     </div>
-    ${nextUp("tokens", "Tokens — how text becomes numbers")}
+    ${synthesis("start")}
   </div></div>`;
 
   if (!models.length) return;

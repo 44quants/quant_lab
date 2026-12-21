@@ -1,6 +1,6 @@
 /* Tab 9 — Think: reasoning & truth. Chain-of-thought vs direct answers,
    native thinking models dissected, the confidence of a lie, sycophancy. */
-import { QL, esc, post, labHead, nextUp, modelPick,
+import { QL, esc, post, labHead, synthesis, modelPick,
          PROG, ollamaGuard, journal, getArch } from "./app.js";
 
 /* question bank for the duel — every question has a checkable numeric answer.
@@ -165,7 +165,7 @@ export default async function render(root) {
         <div id="sy-out" style="margin-top:10px"></div>` : ollamaGuard()}
       </div>
     </div>
-    ${nextUp("shape", "Shape — how models get manners")}
+    ${synthesis("think")}
   </div></div>`;
 
   if (!models.length) return;

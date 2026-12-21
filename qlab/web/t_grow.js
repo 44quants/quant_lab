@@ -1,7 +1,7 @@
 /* Tab 4 — Grow: train a real neural network in the browser.
    THE demystifier: backprop is just "measure error, nudge every weight a
    tiny bit the right way, repeat". */
-import { QL, esc, h, fmt, labHead, nextUp, PROG, toast, cleanup } from "./app.js";
+import { QL, esc, h, fmt, labHead, synthesis, PROG, toast, cleanup } from "./app.js";
 import { MLP, DATASETS, makeData } from "./nn.js";
 
 /* "134.52M" / "1B" / "56.4B" → number of parameters */
@@ -107,7 +107,7 @@ export default async function render(root) {
         </div>
       </div>
     </div>
-    ${nextUp("anatomy", "Anatomy — inside a real language model")}
+    ${synthesis("grow")}
   </div></div>`;
 
   /* ---------------- state ---------------- */

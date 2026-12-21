@@ -263,6 +263,45 @@ export function nextUp(tab, label) {
   return `<div class="next-up"><a href="#/${tab}">next: ${esc(label)} <span class="arr">→</span></a></div>`;
 }
 
+/* closing synthesis — the teaching moment at the end of every unit.
+   "Now you can…" objectives from the manifest, then where it gets used. */
+export function synthesis(tab) {
+  const u = UNIT[tab];
+  if (!u) return "";
+  const lane = UNITS.filter(x => x.track === u.track);
+  const idx = lane.findIndex(x => x.id === tab);
+  const nxt = lane[idx + 1] || null;
+  const t = TRACKS[u.track];
+  /* lane-enders bridge onward: unmagic → the two advanced lanes;
+     everything else → back to the map */
+  let onward = "";
+  if (nxt) {
+    onward = `<a class="syn-next" href="#/${nxt.id}">
+        <span class="syn-next-k" style="color:${t.color}">next in ${esc(t.short)}</span>
+        <b>${esc(nxt.title)}</b> — ${esc(nxt.tagline)}
+        <span class="dim">~${nxt.minutes} min →</span></a>`;
+  } else if (u.track === "unmagic") {
+    const other = Object.keys(TRACKS).filter(k => k !== "unmagic")
+      .map(k => UNITS.find(x => x.track === k)).filter(Boolean);
+    onward = `<div class="syn-bridge">the basics are yours. two deeper lanes open now —
+        pick either order:` +
+      other.map(o => `<a class="syn-next" href="#/${o.id}">
+        <span class="syn-next-k" style="color:${TRACKS[o.track].color}">${esc(TRACKS[o.track].short)}</span>
+        <b>${esc(o.title)}</b> — ${esc(o.tagline)} <span class="dim">~${o.minutes} min →</span></a>`).join("") + `</div>`;
+  } else {
+    onward = `<a class="syn-next" href="#/start">
+      <span class="syn-next-k">end of this lane</span>
+      <b>back to your path</b> — see what opened up <span class="dim">→</span></a>`;
+  }
+  return `<div class="synth">
+    <div class="syn-can">
+      <div class="syn-h">before you go — you can now:</div>
+      ${u.canDo.map(c => `<div class="syn-item"><span class="syn-check" style="color:${t.color}">✓</span>${esc(c)}</div>`).join("")}
+    </div>
+    <div class="syn-onward">${onward}</div>
+  </div>`;
+}
+
 /* dig deeper — a skippable expert aside. Nothing inside is ever required
    for quests or for understanding the main thread; math notation lives
    here after the visual/experiment has done the teaching. */

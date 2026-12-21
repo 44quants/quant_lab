@@ -2,7 +2,7 @@
    micro-batching, concurrency economics, and Mixture-of-Experts vs dense. */
 import { QL, esc, get, post, fmt, labHead, modelPick,
          PROG, ollamaGuard, journal, getArch, cleanup,
-         deeper } from "./app.js";
+         deeper, synthesis } from "./app.js";
 
 /* filler prompt of ~nTokens — repetitive but natural text */
 const FILLER_P = `The history of computing is a story of abstraction. First we moved
@@ -179,6 +179,7 @@ export default async function render(root) {
           <b>quant_sieve</b> benchmarks them honestly</div>
       </div>
     </div>
+    ${synthesis("scale")}
   </div></div>`;
 
   if (!models.length) return;

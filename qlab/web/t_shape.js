@@ -1,7 +1,7 @@
 /* Tab 10 — Shape: how a base model gets manners. SFT, RLHF (you train a
    reward model with your own clicks), alignment honesty, and the
    distillation attack — copying behavior through text alone. */
-import { QL, esc, post, labHead, nextUp, modelPick,
+import { QL, esc, post, labHead, synthesis, modelPick,
          PROG, ollamaGuard, journal, toast } from "./app.js";
 
 /* ---------------- reward-model features ---------------- */
@@ -187,7 +187,7 @@ export default async function render(root) {
         <div id="dc-out" style="margin-top:8px"></div>` : ollamaGuard()}
       </div>
     </div>
-    ${nextUp("scale", "Scale — the speed of thought")}
+    ${synthesis("shape")}
   </div></div>`;
 
   if (!models.length) return;

@@ -1,5 +1,5 @@
 /* Tab 2 — Tokens: text → numbers, and the model's one-chunk-at-a-time guess. */
-import { QL, esc, h, post, fmt, labHead, nextUp, modelPick, probBars,
+import { QL, esc, h, post, fmt, labHead, synthesis, modelPick, probBars,
          PROG, ollamaGuard, journal, toast, getArch, deeper } from "./app.js";
 
 /* illustrative tokenizer — NOT the real vocab (that lives inside the model
@@ -150,7 +150,7 @@ export default async function render(root) {
         <div id="lc-res" style="margin-top:12px"></div>` : ollamaGuard()}
       </div>
     </div>
-    ${nextUp("chat", "Chat — the memory trick")}
+    ${synthesis("tokens")}
   </div></div>`;
 
   /* ---- illustrative tokenizer ---- */

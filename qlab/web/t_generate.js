@@ -1,6 +1,6 @@
 /* Tab 6 — Generate: the token-by-token loop, live. Temperature, seeds,
    determinism, speed, and the confident lie. */
-import { QL, esc, h, post, apiStream, fmt, labHead, nextUp, modelPick,
+import { QL, esc, h, post, apiStream, fmt, labHead, synthesis, modelPick,
          probBars, metricsStrip, PROG, ollamaGuard, journal, toast,
          cleanup, deeper } from "./app.js";
 
@@ -121,7 +121,7 @@ export default async function render(root) {
         <div class="gen-out" id="h-out" style="margin-top:10px"><span class="dim">the lie will be typed here…</span></div>` : ollamaGuard()}
       </div>
     </div>
-    ${nextUp("hardware", "Hardware — where the math physically happens")}
+    ${synthesis("generate")}
   </div></div>`;
 
   /* ---------------- loop diagram ---------------- */

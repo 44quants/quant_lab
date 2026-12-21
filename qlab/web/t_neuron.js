@@ -1,5 +1,5 @@
 /* Tab 3 — Neuron: weighted sum + squish. The atom of every model. */
-import { QL, esc, h, fmt, labHead, nextUp, PROG, getArch, toast } from "./app.js";
+import { QL, esc, h, fmt, labHead, synthesis, PROG, getArch, toast } from "./app.js";
 
 const FNS = {
   step:    { f: z => z > 0 ? 1 : 0,            label: "step (the 1958 original)" },
@@ -71,7 +71,7 @@ export default async function render(root) {
         </div>
       </div>
     </div>
-    ${nextUp("grow", "Grow — training, i.e. weights that nobody wrote")}
+    ${synthesis("neuron")}
   </div></div>`;
 
   /* ---------------- state ---------------- */
