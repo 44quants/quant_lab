@@ -511,6 +511,7 @@ const ROUTES = {
   generate: () => import("./t_generate.js"),
   hardware: () => import("./t_hardware.js"),
   think:    () => import("./t_think.js"),
+  truth:    () => import("./t_truth.js"),
   shape:    () => import("./t_shape.js"),
   scale:    () => import("./t_scale.js"),
 };

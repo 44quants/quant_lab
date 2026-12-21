@@ -169,13 +169,25 @@ export const UNITS = [
     canDo: [
       "explain why writing steps makes the same model smarter",
       "show what a \"thinking model\" hides before it answers",
-      "explain why confidence is fluency, never truth",
-      "catch a model telling me what I want to hear",
+      "explain why a smart answer costs a long pause",
     ],
-    minutes: 40,
+    minutes: 25,
     quests: {
       dueled: "race direct answer vs thinking out loud",
       native: "dissect a native thinking model",
+    },
+  },
+  {
+    id: "truth", track: "depth", title: "Truth",
+    tagline: "confident, fluent, and wrong — the anatomy of a lie",
+    needs: ["think"],
+    canDo: [
+      "explain why confidence is fluency, never truth",
+      "catch a model telling me what I want to hear",
+      "explain why the shown reasoning may be theater",
+    ],
+    minutes: 25,
+    quests: {
       serum: "measure the confidence of a lie",
       sycophant: "catch it telling you what you want to hear",
     },

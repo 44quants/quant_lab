@@ -95,9 +95,9 @@ export default async function render(root) {
     ${labHead("start", "AI, unmagicked",
       `AI isn't a mind and it isn't magic — it's a <b>computer program</b> plus a
        very large <b>file of numbers</b>. ChatGPT is that too; it just runs in
-       someone's datacenter. Yours runs <i>here</i>. Eleven levels, left to
-       right — eight unmagic the basics, three go deeper than most engineers
-       ever look. Let's prove it.`)}
+       someone's datacenter. Yours runs <i>here</i>. Twelve lessons in three
+       tracks — take the first track in order, then wander. By the end,
+       nothing about these machines will feel like magic. Let's prove it.`)}
 
     ${pathMap()}
 
