@@ -698,3 +698,26 @@ td.num, th.num { text-align: right; font-family: var(--mono); white-space: nowra
 .pred-note:empty { display: none; }
 .pred-hit { color: var(--green); font-weight: 600; }
 .pred-miss { color: var(--yellow); }
+
+/* ---- level check (quiz at the end of every unit) ---- */
+.chk { margin-top: 18px; border-color: var(--line2); }
+.chk-h { font-family: var(--mono); font-size: 10.5px; letter-spacing: .8px;
+  text-transform: uppercase; color: var(--accent); margin-bottom: 10px; }
+.chk-steps { float: right; font-family: var(--mono); font-size: 10px; color: var(--dim); }
+.chk-q { font-size: 14px; font-weight: 600; line-height: 1.45; margin-bottom: 10px;
+  color: var(--fg); max-width: 720px; }
+.chk-opts { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.chk-opt { text-align: left; line-height: 1.4; max-width: 720px; white-space: normal; }
+.chk-opt.bad { border-color: var(--red); color: var(--red); opacity: .55; text-decoration: line-through; }
+.chk-opt.good { border-color: var(--green); color: var(--green); }
+.chk-fb { margin-top: 8px; }
+.chk-fbline { font-size: 12.5px; line-height: 1.5; max-width: 760px; padding: 8px 12px;
+  border-radius: 8px; background: var(--bg2); }
+.chk-fbline.ok { border-left: 3px solid var(--green); color: var(--fg2); }
+.chk-fbline.nope { border-left: 3px solid var(--red); color: var(--fg2); }
+.chk-replay { display: block; margin-top: 5px; font-size: 11px; color: var(--dim); }
+.chk-replay b { color: var(--accent); font-weight: 600; }
+.chk-done { display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  border-color: var(--green); }
+.chk-badge { color: var(--green); font-weight: 600; font-size: 13.5px; }
+.chk-retake { font-size: 10.5px; padding: 3px 10px; margin-left: auto; }

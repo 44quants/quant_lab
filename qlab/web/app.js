@@ -265,6 +265,38 @@ export function nextUp(tab, label) {
 
 /* closing synthesis — the teaching moment at the end of every unit.
    "Now you can…" objectives from the manifest, then where it gets used. */
+/* ================= level check =================
+   Conceptual micro-quiz at the end of every unit — the assessment layer
+   of the blueprint. Questions live in the manifest (curriculum-as-data).
+   Wrong answers teach: per-option feedback names the exact misconception
+   and points back at the experiment that cures it. Passing awards the
+   unit's `checked` quest — which the map's done-state requires. */
+function chkQHtml(unit, qi) {
+  const q = UNIT[unit].check[qi];
+  return `<div class="chk-steps">${qi + 1} / ${UNIT[unit].check.length}</div>
+    <div class="chk-q">${esc(q.q)}</div>
+    <div class="chk-opts">${q.options.map((o, i) =>
+      `<span class="chip pick chk-opt" tabindex="0" role="button" data-i="${i}">${esc(o.t)}</span>`).join("")}
+    </div>
+    <div class="chk-fb"></div>`;
+}
+
+export function checkHTML(tab) {
+  const u = UNIT[tab];
+  if (!u || !u.check || !u.check.length) return "";
+  if (PROG.has?.(tab, "checked")) {
+    return `<div class="card col-12 chk chk-done" data-unit="${esc(tab)}">
+      <span class="chk-badge">✓ level check passed</span>
+      <span class="dim" style="font-size:11px">the concepts are yours — retake any time:</span>
+      <button class="chk-retake">retake</button>
+    </div>`;
+  }
+  return `<div class="card col-12 chk" data-unit="${esc(tab)}" data-qi="0" data-fails="0">
+    <div class="chk-h">level check — prove it to yourself</div>
+    <div class="chk-body">${chkQHtml(tab, 0)}</div>
+  </div>`;
+}
+
 export function synthesis(tab) {
   const u = UNIT[tab];
   if (!u) return "";
@@ -293,7 +325,8 @@ export function synthesis(tab) {
       <span class="syn-next-k">end of this lane</span>
       <b>back to your path</b> — see what opened up <span class="dim">→</span></a>`;
   }
-  return `<div class="synth">
+  return `${checkHTML(tab)}
+  <div class="synth">
     <div class="syn-can">
       <div class="syn-h">before you go — you can now:</div>
       ${u.canDo.map(c => `<div class="syn-item"><span class="syn-check" style="color:${t.color}">✓</span>${esc(c)}</div>`).join("")}
@@ -447,6 +480,74 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* delegated pull-button handler (works inside guards anywhere) */
+/* level check clicks — delegated so re-renders never need re-wiring */
+document.addEventListener("click", (e) => {
+  const opt = e.target.closest(".chk-opt");
+  if (opt && opt.closest(".chk")) {
+    const box = opt.closest(".chk");
+    if (box.classList.contains("chk-done")) return;
+    const unit = box.dataset.unit;
+    const u = UNIT[unit];
+    if (!u || !u.check) return;
+    const qi = +box.dataset.qi || 0;
+    const q = u.check[qi];
+    if (!q) return;
+    if (opt.classList.contains("dead") || opt.classList.contains("good")) return;
+    if (box.dataset.locked === "1") return;   /* correct already found — waiting for next */
+    const fb = box.querySelector(".chk-fb");
+    const o = q.options[+opt.dataset.i];
+    if (o.right) {
+      opt.classList.add("good");
+      box.dataset.locked = "1";
+      const last = qi + 1 >= q_len(u);
+      fb.innerHTML = `<div class="chk-fbline ok">✓ ${esc(o.fb)}</div>
+        <button class="primary chk-next" style="margin-top:8px">${last ? "finish the check" : "next question →"}</button>`;
+    } else {
+      opt.classList.add("bad", "dead");
+      box.dataset.fails = String((+box.dataset.fails || 0) + 1);
+      fb.innerHTML = `<div class="chk-fbline nope">✗ ${esc(o.fb)}
+        <span class="chk-replay">the cure: revisit <b>${esc(q.replay)}</b> above — then pick again.</span></div>`;
+    }
+    return;
+  }
+  const nx = e.target.closest(".chk-next");
+  if (nx) {
+    const box = nx.closest(".chk");
+    const unit = box.dataset.unit;
+    const u = UNIT[unit];
+    const qi = +box.dataset.qi || 0;
+    if (qi + 1 >= u.check.length) {
+      const fails = +box.dataset.fails || 0;
+      PROG.mark(unit, "checked");
+      journal(unit, "levelcheck", { questions: u.check.length, wrong_first_picks: fails });
+      box.classList.add("chk-done");
+      box.innerHTML = `<span class="chk-badge">✓ level check passed${fails ? ` — with ${fails} correction${fails > 1 ? "s" : ""} along the way` : " — flawless"}</span>
+        <span class="dim" style="font-size:11px">${fails
+          ? "corrections are learning — the wrong picks are where the model updated."
+          : "first try on every question. this level is truly yours."}</span>
+        <button class="chk-retake">retake</button>`;
+    } else {
+      box.dataset.qi = String(qi + 1);
+      delete box.dataset.locked;
+      box.querySelector(".chk-body").innerHTML = chkQHtml(unit, qi + 1);
+    }
+    return;
+  }
+  const rt = e.target.closest(".chk-retake");
+  if (rt) {
+    const box = rt.closest(".chk");
+    const unit = box.dataset.unit;
+    box.classList.remove("chk-done");
+    box.dataset.qi = "0";
+    box.dataset.fails = "0";
+    delete box.dataset.locked;
+    box.innerHTML = `<div class="chk-h">level check — prove it to yourself</div>
+      <div class="chk-body">${chkQHtml(unit, 0)}</div>`;
+    return;
+  }
+});
+function q_len(u) { return u.check.length; }
+
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-pull]");
   if (!b || b.disabled) return;
