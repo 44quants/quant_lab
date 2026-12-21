@@ -187,6 +187,11 @@ export default async function render(root) {
         <a class="inline" href="#/grow">Grow</a>.</p>
         <div class="big-q">Magic is just engineering you haven't opened yet.
         Welcome to the lab.</div>
+        <p class="dim" style="font-size:11px;margin-top:8px">Dune imagined the other
+        answer to thinking machines: the Butlerian Jihad — <i>"thou shalt not make a
+        machine in the likeness of a human mind"</i> — ban them all and never look
+        inside. Fear is what magic feels like from the outside. This lab is the
+        opposite bet: open it, measure it, and the fear goes where the magic went.</p>
       </div>
     </div>
     ${synthesis("start")}

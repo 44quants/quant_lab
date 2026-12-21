@@ -88,6 +88,10 @@ export default async function render(root) {
           <p>LLMs do the identical dance, just bigger: predict the next token,
           measure how wrong, nudge <b>billions</b> of weights, for weeks, on
           thousands of GPUs. That's the whole magic trick — stamina.</p>
+          <p class="dim" style="font-size:11px">Number 5 in Short Circuit screamed
+          it first: <b>"More input!"</b> — the robot starved for data. That hunger
+          is the entire appetite behind pretraining. The lightning bolt awakening
+          is the fairy tale; the input is the true story.</p>
           ${reel("WarGames", 1983, `
             <p>Joshua — the WOPR — learns that nuclear war is unwinnable the only
             way machines learn anything: by playing it against itself, thousands of

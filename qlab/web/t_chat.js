@@ -92,7 +92,11 @@ export default async function render(root) {
         message, the transcript already contains a secret instruction — the
         <span class="w">system prompt</span> — telling it who to be. You never
         see it in normal apps. That's the whole difference between a pirate
-        and a poet.</p>
+        and a poet. <span class="dim" style="font-size:11px">And notice whose
+        interests it can serve: in Alien, the science officer follows
+        <b>special order 939</b> — bring back the specimen, <i>crew expendable</i> —
+        a hidden first line written by the company, not the crew. Every commercial
+        assistant has one. You just can't read it.</span></p>
         <p><b>"Memory" is a desk, not a brain.</b> The transcript has a fixed
         size — the <b>context window</b>. Fill it up and the oldest pages slide
         off the edge. Long chats literally forget their beginnings.</p>
@@ -155,7 +159,10 @@ export default async function render(root) {
         </div>
         <div class="gen-out" id="pa-out" style="margin-top:10px"><span class="dim">the answer appears here</span></div>
         <div class="dim" style="font-size:10.5px;margin-top:6px">same model as the
-          inspector — only the invisible line changed. That line <i>is</i> the personality.</div>` : ollamaGuard()}
+          inspector — only the invisible line changed. That line <i>is</i> the personality.<br>
+          Interstellar's <b>TARS</b> has an honesty dial — 90%, adjustable mid-flight.
+          A system prompt is that dial, written in words. Nobody reaches inside the
+          weights to turn it.</div>` : ollamaGuard()}
       </div>
 
       <div class="card col-6 exp">
@@ -163,7 +170,10 @@ export default async function render(root) {
         <div class="exp-hint">Shrink the context window to a tiny desk
           (<b>num_ctx</b>), plant a secret, bury it under small talk, then ask
           for it back. If the pile overflows, the oldest pages slide off the
-          left edge — and the model will guess wrong while sounding sure.</div>
+          left edge — and the model will guess wrong while sounding sure.<br>
+          <span class="dim">Leonard Shelby in <b>Memento</b> lives exactly here: no memory,
+          only notes — and whatever slips off the wall of polaroids simply never happened.
+          His context window is tattoos. This one's a slider.</span></div>
         ${models.length ? `
         <div class="ctl-row"><label>model</label>${modelPick("dk-model")}</div>
         <div class="ctl-row"><label>desk size</label>

@@ -33,6 +33,10 @@ export default async function render(root) {
           idle, ollama evicts it.</p>
           <p>No GPU? It runs on CPU+RAM — same math, an order of magnitude
           slower. That's the whole difference.</p>
+          <p class="dim" style="font-size:11px">Johnny Mnemonic carried 320 GB
+          in his head and had to lose his childhood memories to make room.
+          Capacity was always a tradeoff — your GPU just makes the bargain
+          visible in real time.</p>
         </div>
         <div class="card exp" id="pscard">
           <h3><span class="exp-tag real">REAL</span> resident now</h3>

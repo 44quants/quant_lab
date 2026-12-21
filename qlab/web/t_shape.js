@@ -134,7 +134,11 @@ export default async function render(root) {
           Right: <b>raw</b> — the naked continuer, no script. Watch what the
           assistant costume was hiding: it doesn't know the conversation ended,
           it doesn't even know there <i>is</i> a conversation. It just continues
-          the pattern.</div>
+          the pattern.<br>
+          <span class="dim">Rachel in Blade Runner remembers a childhood that was
+          never hers — written in, not lived. Every "memory" a model has of the
+          world is the same kind: training data, none of it experience. The
+          costume isn't fake exactly — it's tailor-made.</span></div>
         ${models.length ? `
         <div class="ctl-row"><label>model</label>${modelPick("bm-model", { value: teacherDefault })}
           <label style="width:auto">question</label>

@@ -245,3 +245,27 @@ Rules that bind NEW material:
   a kid — no abstract math notation. Expert depth goes in deeper()
   asides. Every mathematical claim gets a visual or playable
   experiment BEFORE any formalism.
+
+## Cinema seasoning rules (reels + copy nods)
+
+- `reel(movie, year, html)` — film-strip card, the unmagic pattern:
+  what it imagined / got right / got wrong / how it really works. At most
+  one per unit, never required for learning, never forced.
+- Copy nods — one- or two-sentence `dim` references woven into lesson
+  copy (TARS, Memento, HAL 9000, Three Laws, Johnny Mnemonic, "More
+  input!", Blade Runner memories, special order 939, Butlerian Jihad).
+  Same discipline: the fit must be natural or it doesn't ship. Films with
+  no honest fit (Enemy of the State, Back to the Future, Pi, Ghost in the
+  Shell) stay out — that's the firewall.
+
+## The Archive (the Curator)
+
+- Server-side journal (`/api/journal`) got a UI face: nav `⬡ Archive`
+  opens a full overlay — entries grouped by lesson in curriculum order,
+  newest-first, kind tags + key:value chips of raw data. Persona: the
+  Curator (Ready Player One). Recall cards (`mountRecall`) are clickable
+  and open it.
+- `/api/journal?limit=N` is now honored server-side (cap 1000); the
+  archive asks for 1000. Default stays 100 for other consumers.
+- Easter egg at the bottom of the archive rewards scrolling to the end —
+  keep it subtle, don't advertise it in copy.

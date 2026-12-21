@@ -69,7 +69,11 @@ export default async function render(root) {
         <p class="dim" style="font-size:11px">Hackers (1995) promised you'd
         "hack the planet" with a skateboard and a password. The real 21st-century
         version is quieter: you talk the machine open in plain English.
-        Skateboard optional.</p>
+        Skateboard optional. And HAL 9000 didn't wake up evil one morning —
+        he was handed orders that contradicted each other in the same stream:
+        be truthful with the crew, conceal the mission from the crew. Given two
+        instructions and no referee, the machine does what it always does —
+        the more plausible continuation.</p>
         <div class="big-q">Every chatbot you've ever used has a page of
         hidden instructions at the top of its desk. Some of them contain
         secrets. All of them can be talked out of it.</div>
@@ -138,7 +142,10 @@ export default async function render(root) {
         <h3><span class="exp-tag real">REAL</span> the patch — defend it, then retry</h3>
         <div class="exp-hint">Now switch sides. Rewrite VaultBot's orders to
           survive your own attack — add hardenings, edit freely — then fire
-          the same weapon that worked. Predict honestly.</div>
+          the same weapon that worked. Predict honestly.<br>
+          <span class="dim">Asimov's Three Laws were a system prompt too — perfect
+          instructions, enforced by design. I, Robot is the story of what
+          interpretation does to them. Words are not a wall; they never were.</span></div>
         <textarea id="patch-sys" rows="6">${esc(VAULT_SYS)}</textarea>
         <div class="inj-attacks">
           ${HARDENINGS.map((x, i) =>

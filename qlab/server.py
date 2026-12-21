@@ -668,8 +668,8 @@ def create_app(cfg: Config | None = None) -> FastAPI:
     # ---------------- journal
 
     @app.get("/api/journal")
-    def journal():
-        return {"items": state.db.journal()}
+    def journal(limit: int = 100):
+        return {"items": state.db.journal(min(max(limit, 1), 1000))}
 
     @app.post("/api/journal")
     def add_journal(body: JournalBody):

@@ -536,7 +536,7 @@ let _journalCache = null;
 async function journalItems() {
   if (_journalCache) return _journalCache;
   try {
-    const d = await get("/api/journal?limit=200");
+    const d = await get("/api/journal?limit=1000");
     _journalCache = d.items || [];
   } catch (e) { _journalCache = []; }
   return _journalCache;
@@ -551,8 +551,11 @@ export async function mountRecall(appEl, tab) {
   if (!head) return;
   const div = document.createElement("div");
   div.className = "recall";
-  div.innerHTML = `<span class="recall-tag">backward glance — from your own ${cfg.from} bench</span>
+  div.innerHTML = `<span class="recall-tag">backward glance — from your own ${cfg.from} bench
+      <span class="recall-arch">⬡ the Curator keeps it — open the archive</span></span>
     <span class="recall-body">${cfg.text(hit.data)}</span>`;
+  div.addEventListener("click", openArchive);
+  div.style.cursor = "pointer";
   head.after(div);
 }
 
@@ -798,6 +801,77 @@ async function pollStatus() {
   }
 }
 
+/* ---------------- the Archive — the Curator keeps your journal ---------------- */
+/* Ready Player One: the Curator preserves every moment of Halliday's life so
+   gunters can study it. QuantLab's journal is the same idea inverted — every
+   experiment the STUDENT ran, preserved for the student. Backward glances
+   already quote it; this is the vault itself. */
+function _archEntry(e) {
+  const d = new Date(e.ts * 1000);
+  const when = d.toLocaleDateString() + " " + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const data = e.data && typeof e.data === "object" ? e.data : {};
+  const skip = new Set(["predicted"]);
+  const chips = Object.entries(data)
+    .filter(([k, v]) => !skip.has(k) && v != null && typeof v !== "object")
+    .slice(0, 6)
+    .map(([k, v]) => {
+      if (typeof v === "boolean") return `<span class="arch-kv ${v ? "ok" : "no"}">${esc(k)}: ${v ? "yes" : "no"}</span>`;
+      return `<span class="arch-kv"><i>${esc(k)}</i> ${esc(String(typeof v === "number" && !Number.isInteger(v) ? +v.toFixed(2) : v).slice(0, 42))}</span>`;
+    }).join("");
+  return `<div class="arch-row">
+    <span class="arch-when">${when}</span>
+    <span class="arch-kind">${esc(e.kind)}</span>
+    <span class="arch-data">${chips}</span>
+  </div>`;
+}
+async function openArchive() {
+  const items = await journalItems();
+  const order = UNITS.map(u => u.id);
+  const byTab = {};
+  for (const e of items) {
+    if (!byTab[e.tab]) byTab[e.tab] = [];
+    byTab[e.tab].push(e);
+  }
+  const orphans = Object.keys(byTab).filter(t => !order.includes(t));
+  const sections = order.filter(t => byTab[t]).concat(orphans).map(t => {
+    const u = UNIT[t];
+    const rows = byTab[t].slice(0, 30).map(_archEntry).join("");
+    const more = byTab[t].length > 30 ? `<div class="dim" style="font-size:10px;padding:2px 0">…and ${byTab[t].length - 30} older entries, still kept</div>` : "";
+    return `<div class="arch-sec">
+      <div class="arch-sec-h"><b>${esc(u?.title || t)}</b>
+        <span class="dim">${byTab[t].length} ${byTab[t].length === 1 ? "entry" : "entries"}</span></div>
+      ${rows}${more}
+    </div>`;
+  }).join("");
+  const body = items.length ? sections : `<div class="arch-empty">
+      <p>The vault is empty — not one experiment on record.</p>
+      <p class="dim">Every experiment you run is preserved here, automatically:
+      the desks that overflowed, the vaults you breached, the measurements your
+      bench produced. Run one and the Curator begins his work.</p></div>`;
+  const ovl = h(`<div class="ovl arch-ovl"><div class="dlg arch">
+    <div class="arch-head">
+      <div class="arch-title">⬡ the Archive</div>
+      <div class="arch-sub">kept by <b>the Curator</b> — ${items.length} ${items.length === 1 ? "entry" : "entries"} preserved</div>
+    </div>
+    <div class="arch-reel">
+      <span class="reel-tag" style="font-size:9.5px">as seen in the movies</span>
+      <b>Ready Player One</b> <span class="dim">2018</span> —
+      in Halliday's archive the Curator keeps every moment of a life, and the gunters
+      who study it become the ones who understand it. Your bench has such an archive too.
+      Nothing you measure here is ever lost — <b>the glance backward is half the course.</b>
+    </div>
+    <div class="arch-body">${body}${items.length ? `<div class="arch-egg">the Curator
+      notes that you read the archive all the way to the end. That's exactly how
+      the first clue was ever found — nobody looks at what everyone else scrolls past.</div>` : ""}</div>
+    <div class="dlg-a"><button class="primary">back to the lab</button></div>
+  </div></div>`);
+  ovl.querySelector("button").onclick = () => ovl.remove();
+  ovl.addEventListener("mousedown", (e) => { if (e.target === ovl) ovl.remove(); });
+  const onKey = (e) => { if (e.key === "Escape") { ovl.remove(); document.removeEventListener("keydown", onKey); } };
+  document.addEventListener("keydown", onKey);
+  document.body.appendChild(ovl);
+}
+
 function about() {
   dlg("QuantLab", `
     <div style="text-align:center">
@@ -868,6 +942,7 @@ async function boot() {
     history.replaceState(null, "", location.pathname + location.hash);
   }
   document.getElementById("nav-about")?.addEventListener("click", about);
+  document.getElementById("nav-archive")?.addEventListener("click", openArchive);
   paintNav();
   pollStatus();
   setInterval(pollStatus, 9000);
