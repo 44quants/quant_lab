@@ -285,10 +285,14 @@ export default async function render(root) {
           is asking it to describe a picture it never saw.</div>`;
       /* honesty in grading the prediction: being right-by-memorization still
          means "yes" happened — but the note already explains it was luck */
-      lcPred.verdict(+said === truth ? 0 : 1,
-        +said === truth ? `<span class="dim">right answer, wrong method — it can't see
-          letters; it remembered or guessed. try a nonsense word like "blorptastic"
-          and watch the luck run out.</span>` : "");
+      /* a lucky hit validates NEITHER option: "it can read" is false and
+         "it will guess wrong" didn't happen — the honest verdict teaches
+         luck-vs-vision instead of painting anything green. */
+      lcPred.verdict(+said === truth ? null : 1,
+        +said === truth ? `<span class="dim">it counted correctly — yet nobody wins
+          this bet. It can't read letters, so being right was luck (or memorized
+          trivia), not vision. A blindfolded guesser who hits is still blindfolded —
+          try a nonsense word like "blorptastic" and watch the luck run out.</span>` : "");
       PROG.mark("tokens", "letters");
       journal("tokens", "letters", { model, word, letter, truth, said,
         predicted: lcPred.picked() });

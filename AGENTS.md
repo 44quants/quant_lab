@@ -2,8 +2,10 @@
 
 QuantLab is an interactive course that teaches how neural networks,
 ollama and local models really work. Motto: "Unmagic AI" — students
-progress through 11 tabs (36 quests) from total beginner to expert, with
-real experiments on the local ollama instance.
+progress through 13 lessons (49 quests) in 4 tracks, from total beginner
+(can know nothing upfront — kid-readable) to expert (diagnosing sick
+deployments in the capstone clinic), with real experiments on the local
+ollama instance.
 
 ## Stack
 
@@ -27,9 +29,16 @@ need a reason.
   `journal` (experiment
   records) + `measurements` (VRAM measures).
 - **Tabs**: `#/start tokens chat neuron grow anatomy generate hardware
-  think shape scale`;
+  think truth shape scale clinic`;
   hash-routed, each `t_*.js` module renders into `#app`, `cleanup(fn)`
   registers teardown. Progress in `localStorage[qlab_progress_v1]`.
+- **Curriculum manifest**: `qlab/web/curr.js` is the single source of
+  truth — TRACKS (unmagic/depth/systems/capstone), UNITS (needs[]
+  prerequisites, canDo[] objectives, minutes, quests, check[] quiz
+  data). The nav, the map on the start tab, labHead chips, closing
+  synthesis and level checks are all DERIVED from it. New material is
+  incomplete without a manifest entry — that is the anti-clutter
+  firewall.
 
 ## CLI
 
@@ -126,42 +135,60 @@ curl -N -H "$H" :8402/api/events     # SSE: pull/measure progress
 - ollama 0.40+ dropped `processor` from /api/ps — derive residency from
   `size_vram/size` (see `m["loaded"]` in /api/models).
 
-## Curriculum design rules (from the 2026-12-21 pedagogy audit)
+## Curriculum architecture (built 2026-12-21, binding for new material)
 
-A full teacher's-perspective audit found the experiments excellent but
-the curriculum wrapper thin: quests measure clicks, not understanding;
-nothing checks prediction, retention, or transfer; and levels 8-10 are
-independent pillars (reasoning / alignment / systems), not a sequence.
-More material is planned — these rules exist so additions make the
-whole MORE coherent instead of more cluttered. New material MUST follow
-them:
+A teacher's-perspective audit found the experiments excellent but the
+wrapper thin; the fix was a curriculum layer, now live:
 
-- **Prerequisite direction.** A level may rely only on concepts its own
-  copy or earlier levels define. Forward references may exist as
-  teasers ("you'll watch this in the next tab") never as required
-  knowledge. (Violations found and fixed: anatomy referenced the
-  Generate loop a level early; embedding-geometry arithmetic sits in
-  level-1 Tokens as decoration — flagged, not yet moved.)
-- **Load budget.** Max 3 experiments per level, one big idea each. A
-  4th idea means the level splits. (think currently carries 5 and is
-  the first split candidate; shape carries 3 heavy ones + the
-  four-lives lecture.)
-- **Quest integrity.** Award on meaningful user action, never on render
-  or page view; one click never awards more than one quest; a quest
-  certifies something the STUDENT did. Known remaining violations:
-  hardware:mapped auto-fires silently in drawMachine() (needs a real
-  trigger or removal); start:met is a redundant side-effect of
-  start:chat.
-- **Prediction before reveal.** Experiments that can surprise (the
-  desk, the duel, truth serum, the race, the reward model) should make
-  the student commit to a prediction first — the single highest-value
-  missing mechanic. New experiments MUST include a checkpoint where
-  outcome isn't obvious.
-- **Structure is a DAG, not a chain.** Topics planned but not yet
-  present (embeddings/RAG, fine-tuning/LoRA, agents & tool use, evals,
-  serving) don't fit a linear integer sequence. Before adding them:
-  introduce the curriculum-as-data manifest (units with prerequisites,
-  objectives, time estimates), tracks (literacy / depth / systems), and
-  a map home view — the flat nav strip already scrolls at 11 tabs.
-- **Synthesis is mandatory.** Every level must end with a closing
-  "now you know / can do / used next" block, not just the nextUp arrow.
+- **curr.js manifest** — TRACKS + UNITS with `needs[]` prerequisites
+  (a DAG, not a chain), `canDo[]` objectives, `minutes`, `quests`,
+  `check[]` quiz data. Everything derives from it; never hardcode
+  lesson counts or ordering in copy.
+- **Map as home** — the start tab renders track lanes with unit nodes
+  (done/started/locked/you-are-here), advisory locking ("warms up
+  with"), and a continue button. The flat nav is quick-jump chrome,
+  not the organizer.
+- **Level checks** — every unit ends with a conceptual micro-quiz
+  (2-3 questions, kid-plain language, per-option feedback naming the
+  exact misconception + a "revisit <experiment>" pointer). Mastery
+  mechanics: wrong picks teach and stay open, never lock out. Passing
+  awards the unit's `checked` quest — which the map's done-state
+  requires. Rendered inside `synthesis()` + delegated clicks in
+  app.js: units get it by construction. Data lives in the manifest.
+- **Prediction checkpoints** — `predictHTML`/`wirePredict` in app.js.
+  High-surprise experiments keep their run button DISABLED until the
+  student commits to a prediction; the measured outcome then paints
+  the right option green and the student's miss red — kindly.
+  Wired in: desk (chat), letter trick (tokens), determinism duel
+  (generate), exam duel (think), truth serum (truth), carpool + race
+  (scale). New experiments where the outcome isn't obvious MUST
+  include one — predictions are journaled with outcomes.
+- **Dig-deeper asides** — `deeper(title, html)` renders a skippable
+  expert `<details>` block. Rule: math notation and formalisms live
+  HERE, never in the main thread. The main thread teaches math
+  through experiments and visuals first (the softmax playground in
+  Generate is the exemplar). Skipping a deeper aside must cost nothing.
+- **Closing synthesis** — `synthesis(unit)` ends every lesson: "you
+  can now" objectives from the manifest + onward bridging.
+- **Capstone clinic** — `t_clinic.js`, the transfer task: six sick
+  deployments, differential diagnosis integrating all tracks.
+  Graduation quotes the student's own journal measurements back at
+  them (backward-glance retention wiring).
+- **Load budget** — one big idea per unit; ~3 experiments is the
+  practical ceiling (think/truth split was the first enforcement).
+  The idea-test is the real constraint, not the count: Generate
+  carries 5 small experiments that all serve ONE idea (text is born
+  token-by-token from steerable dice) and stays whole; Think carried
+  4 genuinely separate ideas and had to split.
+
+Rules that bind NEW material:
+
+- **Prerequisite direction.** A unit may rely only on concepts its own
+  copy or its `needs[]` ancestry defines. Forward references as
+  teasers only, never as required knowledge.
+- **Quest integrity.** Award on meaningful user action, never on
+  render; one click never awards more than one quest.
+- **Audience is everyone.** Main-thread copy must be understandable by
+  a kid — no abstract math notation. Expert depth goes in deeper()
+  asides. Every mathematical claim gets a visual or playable
+  experiment BEFORE any formalism.

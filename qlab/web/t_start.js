@@ -95,9 +95,10 @@ export default async function render(root) {
     ${labHead("start", "AI, unmagicked",
       `AI isn't a mind and it isn't magic — it's a <b>computer program</b> plus a
        very large <b>file of numbers</b>. ChatGPT is that too; it just runs in
-       someone's datacenter. Yours runs <i>here</i>. Twelve lessons in three
-       tracks — take the first track in order, then wander. By the end,
-       nothing about these machines will feel like magic. Let's prove it.`)}
+       someone's datacenter. Yours runs <i>here</i>. ${UNITS.length} lessons in
+       ${Object.keys(TRACKS).length} tracks — take the first track in order,
+       then wander. By the end, nothing about these machines will feel like
+       magic. Let's prove it.`)}
 
     ${pathMap()}
 
@@ -156,8 +157,8 @@ export default async function render(root) {
         Impressive answers are the side-effect of doing that absurdly well.</p>
         <p><b>2. It doesn't know — it remembers patterns.</b> Facts come out
         because similar text was in the training data. Where data is thin,
-        it guesses — confidently and sometimes wrongly (you'll watch it lie
-        in the Generate tab).</p>
+        it guesses — confidently and sometimes wrongly (you'll measure the
+        confidence of a lie in the Truth lesson).</p>
         <p><b>3. It wasn't written — it was grown.</b> Nobody decided the
         numbers inside. Training nudged billions of weights until the
         predictions got good. You'll do exactly this, at toy scale, in

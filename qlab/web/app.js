@@ -386,11 +386,15 @@ export function wirePredict(root, id, opts = {}) {
       });
       const n = box.querySelector(".pred-note");
       if (!n) return;
+      /* correctIdx === null means: no option cleanly won — the honest teaching
+         is the custom note (e.g. a blindfolded model that lucks into the right
+         answer validates neither "it can read" nor "it will miscount"). */
       const hit = correctIdx != null && idx === correctIdx;
-      n.innerHTML = (idx == null ? "" :
+      const stdline = correctIdx == null || idx == null ? "" :
         hit ? `<span class="pred-hit">you called it — nice mental model.</span> `
             : `<span class="pred-miss">you predicted otherwise — even better:
-               the experiment just updated your model of the machine. That's the point of predicting.</span> `) + (html || "");
+               the experiment just updated your model of the machine. That's the point of predicting.</span> `;
+      n.innerHTML = stdline + (html || "");
     },
   };
 }
@@ -668,7 +672,13 @@ function about() {
         Kids think AI is magic. Adults think it's a brain. It's neither —
         it's a file of numbers, run through matrix multiplication,
         inside a program called ollama, on your GPU. This lab proves it,
-        one experiment at a time.</div>
+        one experiment at a time.<br><br>
+        A full course: three lanes from <i>zero knowledge</i> to
+        <i>reading sick deployments like an engineer</i>. Predict before
+        every experiment, prove every level in the checks, cure all six
+        patients in the clinic — and nothing about these machines will
+        ever feel like magic again. Everything runs on your own hardware;
+        no account, no cloud, no leaving the building.</div>
       <div class="ab-c">siblings: quant_fit&nbsp;(sizing) · quant_flow&nbsp;(agents) · quant_sieve&nbsp;(bench)</div>
     </div>`, [{ label: "back to the lab", cls: "primary" }]);
 }
@@ -692,8 +702,24 @@ function buildNav() {
   }
 }
 
+/* nav scroll affordance — toggle edge fades based on overflow direction */
+function navFade() {
+  const nav = document.getElementById("topnav");
+  if (!nav) return;
+  const upd = () => {
+    const more = nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4;
+    const before = nav.scrollLeft > 4;
+    nav.classList.toggle("nav-more", more);
+    nav.classList.toggle("nav-before", before);
+  };
+  nav.addEventListener("scroll", upd, { passive: true });
+  new ResizeObserver(upd).observe(nav);
+  upd();
+}
+
 async function boot() {
   buildNav();
+  navFade();
   // one-click login: /?token=<tok> → trade for the cookie, scrub the URL
   const tok = new URLSearchParams(location.search).get("token");
   if (tok) {
