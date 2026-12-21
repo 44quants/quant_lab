@@ -290,6 +290,10 @@ export default async function render(root) {
       desks stay finite, confidence stays fluency, decode stays serial,
       bandwidth stays king. You now think in the layer where the truth lives.</p>
       <div class="big-q">unmagic — complete.</div>
+      <p class="dim" style="font-size:12px;margin-top:8px">In the Matrix there's a
+      seat nobody writes songs about: the operator's — staring at falling glyphs,
+      reading meaning where everyone else sees noise. <i>"I don't even see the
+      code anymore."</i> That chair is yours now. Welcome, operator.</p>
     </div>`;
     PROG.mark("clinic", "cured");
     journal("clinic", "graduated", { cases: CASES.length, wrong_picks: state.fails });

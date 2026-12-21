@@ -1,5 +1,5 @@
 /* Tab 3 — Neuron: weighted sum + squish. The atom of every model. */
-import { QL, esc, h, fmt, labHead, synthesis, PROG, getArch, toast } from "./app.js";
+import { QL, esc, h, fmt, labHead, synthesis, PROG, getArch, toast, reel } from "./app.js";
 
 const FNS = {
   step:    { f: z => z > 0 ? 1 : 0,            label: "step (the 1958 original)" },
@@ -65,6 +65,15 @@ export default async function render(root) {
           <p class="dim">Fun fact: this one neuron can build AND, OR, NAND —
           but <b>never XOR</b> (one straight line can't split it). That failure
           is the entire reason networks have <b>layers</b>.</p>
+          ${reel("Tron", 1982, `
+            <p>The inside of a computer, according to Tron: a neon city full of
+            little people — programs with faces, grudges, gladiator games. Wonderful
+            cinema, exactly wrong. There is nobody in your GPU — no city, no tiny
+            poet — just multiply-add-squish, billions of times a second, in total
+            silence.</p>
+            <p>If that's a letdown, flip it: <b>no little person writes the poem —
+            the arithmetic does.</b> That's the real magic trick: there was never
+            a magician.</p>`)}
           <p class="dim">Next tab: instead of tuning weights by hand like a
           caveman, you'll <b>grow</b> them automatically — and hit that XOR
           wall for real.</p>

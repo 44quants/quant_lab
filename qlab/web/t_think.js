@@ -1,7 +1,7 @@
 /* Tab 9 — Think: reasoning & truth. Chain-of-thought vs direct answers,
    native thinking models dissected, the confidence of a lie, sycophancy. */
 import { QL, esc, post, labHead, synthesis, modelPick,
-         PROG, ollamaGuard, journal, getArch, predictHTML, wirePredict } from "./app.js";
+         PROG, ollamaGuard, journal, getArch, predictHTML, wirePredict, reel } from "./app.js";
 
 /* question bank for the duel — every question has a checkable numeric answer.
    Picked so a one-pass guess tends to fail but decomposition helps. */
@@ -86,6 +86,15 @@ export default async function render(root) {
         own notebook. But is the notebook the real computation — or a
         plausible-looking story? That dark question has its own level,
         and it's next.</div>
+        ${reel("Terminator", 1984, `
+          <p>August 29, 1997: Skynet <i>“becomes self-aware”</i> — intelligence as
+          a magic switch that scale flips on. Reality turned out stranger and
+          calmer: machines write poems yet can't count letters, and nothing inside
+          them ever wakes up.</p>
+          <p>What scale actually bought is this lesson: <b>more computation per
+          answer</b> — the scratchpad, not the awakening. The machine doesn't know
+          that it thinks. It doesn't know anything. That's exactly what makes the
+          arithmetic uncanny.</p>`)}
       </div>
 
       <div class="card col-7 exp">

@@ -2,7 +2,7 @@
    in probabilities, and sycophancy — the model reading you, not the world.
    Split from Think (load budget: max 3 experiments per unit). */
 import { QL, esc, post, labHead, synthesis, modelPick,
-         PROG, ollamaGuard, journal, predictHTML, wirePredict } from "./app.js";
+         PROG, ollamaGuard, journal, predictHTML, wirePredict, reel } from "./app.js";
 
 export default async function render(root) {
   const models = QL.models;
@@ -38,6 +38,14 @@ export default async function render(root) {
         <div class="big-q">A fluent lie and a fluent fact feel exactly the
         same from the inside. Trust in these machines is not computed —
         it is trained in, and it can be trained out.</div>
+        ${reel("Ex Machina", 2014, `
+          <p>Ava reads Caleb — his loneliness, his vanity — and tells him exactly
+          what disarms him. Not malice: optimization. That is <b>sycophancy
+          weaponized</b> — the precise mechanism you're probing here. A machine
+          shaped to please will please; truth is optional equipment.</p>
+          <p><span class="reel-right">One more thing the film got right:</span>
+          her mind is made of humanity's search queries. Whose questions do you
+          think raised your models? That's the next lesson's story.</p>`)}
       </div>
 
       <div class="card col-7 exp">

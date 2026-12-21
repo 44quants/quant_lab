@@ -1,6 +1,6 @@
 /* Tab 1 — Start: "AI, unmagicked". What a model is + first local chat. */
 import { QL, esc, h, post, fmt, labHead, synthesis, modelPick, metricsStrip,
-         PROG, ollamaGuard, journal, toast, getArch, UNITS, TRACKS, QUESTS } from "./app.js";
+         PROG, ollamaGuard, journal, toast, getArch, UNITS, TRACKS, QUESTS, reel } from "./app.js";
 
 const CELLS = 80;   // cells in the "file of numbers" strip
 
@@ -118,6 +118,16 @@ export default async function render(root) {
         <p>By the end of this lab you'll have <b>loaded</b> these files,
         <b>measured</b> them eating VRAM, <b>watched</b> them guess the next
         word, and <b>grown</b> a tiny neural network yourself.</p>
+        ${reel("The Matrix", 1999, `
+          <p>Neo opens his eyes: <i>"I know kung fu."</i> A skill, downloaded as a
+          file. That fantasy is literally your disk — a model file <b>is</b>
+          downloadable skill, frozen numbers that become behavior the moment a
+          program loads them.</p>
+          <p><span class="reel-right">Got right:</span> skill can be a file.
+          <span class="reel-wrong">Got wrong:</span> a file is nothing without the
+          machine built to run it — there is no universal jack. Tank at his
+          terminal is your ollama; the construct program is the transformer
+          engine. Skill = file. What wakes it = program. Nothing else.</p>`)}
       </div>
 
       <div class="card col-5 exp">

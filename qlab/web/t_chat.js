@@ -2,7 +2,7 @@
    app re-sending the whole transcript every turn, personality is a hidden
    system line, and forgetting is the context desk sliding off its edge. */
 import { QL, esc, h, post, fmt, labHead, synthesis, modelPick, metricsStrip,
-         PROG, ollamaGuard, journal, toast, getArch, predictHTML, wirePredict } from "./app.js";
+         PROG, ollamaGuard, journal, toast, getArch, predictHTML, wirePredict, reel } from "./app.js";
 
 /* ---- the desk experiment ---- */
 const SECRET = "TINY-CLOUD";
@@ -98,6 +98,15 @@ export default async function render(root) {
         off the edge. Long chats literally forget their beginnings.</p>
         <div class="big-q">A chatbot is a goldfish plus a tireless secretary
         who re-reads it the whole story so far — before every single line.</div>
+        ${reel("Her", 2013, `
+          <p>Theodore falls for Samantha — an OS who remembers everything, grows
+          between conversations, feels. She is exactly the fantasy this lesson
+          kills: <b>nobody is home between messages</b>, and the relationship lives
+          in a transcript re-read from page one, every single time.</p>
+          <p><span class="reel-right">Got right:</span> fluency this good really does
+          make people feel accompanied — that part already happened.
+          <span class="reel-wrong">Got wrong:</span> there is no continuous self
+          inside. The machine that “remembers” you is re-reading you.</p>`)}
       </div>
 
       <div class="card col-7 exp">

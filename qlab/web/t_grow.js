@@ -1,7 +1,7 @@
 /* Tab 4 — Grow: train a real neural network in the browser.
    THE demystifier: backprop is just "measure error, nudge every weight a
    tiny bit the right way, repeat". */
-import { QL, esc, h, fmt, labHead, synthesis, PROG, toast, cleanup, deeper } from "./app.js";
+import { QL, esc, h, fmt, labHead, synthesis, PROG, toast, cleanup, deeper, reel } from "./app.js";
 import { MLP, DATASETS, makeData } from "./nn.js";
 
 /* "134.52M" / "1B" / "56.4B" → number of parameters */
@@ -88,6 +88,15 @@ export default async function render(root) {
           <p>LLMs do the identical dance, just bigger: predict the next token,
           measure how wrong, nudge <b>billions</b> of weights, for weeks, on
           thousands of GPUs. That's the whole magic trick — stamina.</p>
+          ${reel("WarGames", 1983, `
+            <p>Joshua — the WOPR — learns that nuclear war is unwinnable the only
+            way machines learn anything: by playing it against itself, thousands of
+            games a second, until the futility is exhausted. <i>"The only winning
+            move is not to play."</i> Strip the warhead and that scene IS this
+            lesson — try, measure, adjust, repeat, at inhuman speed.</p>
+            <p><span class="reel-wrong">What the movie added:</span> a machine that
+            understands WHAT it learned. Yours adjusts numbers; it never knows
+            why they work.</p>`)}
           ${deeper("how the blame is shared — the chain rule, honestly", `
             <p>Every weight asks: <i>"how much did **I** contribute to the error,
             and which way should I move to shrink it?"</i> The answer is a

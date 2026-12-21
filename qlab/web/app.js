@@ -342,6 +342,19 @@ export function deeper(title, innerHtml) {
   return `<details class="deeper"><summary><span class="deeper-tag">dig deeper</span>${esc(title)}<span class="deeper-skip">skippable — the story doesn't need it</span></summary><div class="deeper-body">${innerHtml}</div></details>`;
 }
 
+/* the reel — pop culture held up to the light. Movies imagined these machines
+   decades early and mostly got them wrong; naming exactly what they got wrong
+   is the unmagic, and recognizing a scene you already know is the hook.
+   Seasoning, never the meal: one per unit at most, short, always visible —
+   unlike deeper() nothing here is ever formal or required. */
+export function reel(movie, year, innerHtml) {
+  return `<div class="reel"><div class="reel-perf"></div><div class="reel-in">
+    <div class="reel-title"><span class="reel-tag">as seen in the movies</span>
+      <span class="reel-movie">${esc(movie)}</span><span class="reel-year">${year}</span></div>
+    <div class="reel-body">${innerHtml}</div>
+  </div><div class="reel-perf"></div></div>`;
+}
+
 /* prediction checkpoint — commit before the reveal. The single most
    evidence-backed mechanic in conceptual-change teaching: a prediction
    you have to stand behind turns "watching a demo" into a test of your

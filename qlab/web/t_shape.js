@@ -2,7 +2,7 @@
    reward model with your own clicks), alignment honesty, and the
    distillation attack — copying behavior through text alone. */
 import { QL, esc, post, labHead, synthesis, modelPick,
-         PROG, ollamaGuard, journal, toast } from "./app.js";
+         PROG, ollamaGuard, journal, toast, reel } from "./app.js";
 
 /* ---------------- reward-model features ---------------- */
 const FEATS = [
@@ -116,6 +116,15 @@ export default async function render(root) {
         you get the shortcut, not the goal — answers that <i>look</i> helpful,
         confident, agreeable… you're about to watch this happen with your own
         clicks.</p>
+        ${reel("Chappie", 2015, `
+          <p>Chappie wakes up as a child — blank, mimicking, shaped entirely by
+          who raises him: the gangsters teach him swagger, Deon teaches him
+          manners. Nobody writes his personality; everybody <b>trains</b> it.
+          That's this lesson exactly: your assistant's “manners” were never
+          programmed — they were raised in, by data and reward.</p>
+          <p><span class="reel-wrong">What the movie compresses:</span> the
+          childhood isn't one robot's summer. It's a thousand parallel lifetimes
+          of gradient descent — and the raising never really stops.</p>`)}
       </div>
 
       <div class="card col-7 exp">

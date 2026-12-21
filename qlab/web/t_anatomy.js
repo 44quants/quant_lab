@@ -1,6 +1,6 @@
 /* Tab 5 — Anatomy: inside a real transformer, quantization, KV cache. */
 import { QL, esc, h, fmt, labHead, synthesis, modelPick, PROG, getArch, get, deeper,
-         ollamaGuard, toast } from "./app.js";
+         ollamaGuard, toast, reel } from "./app.js";
 
 const QUANTS = [
   { k: "FP32", b: 4, note: "full precision — what training uses" },
@@ -60,6 +60,14 @@ export default async function render(root) {
           repeated 30-80 times: <b>gather, then transform</b>. Everything the
           model knows lives in the projection weights — the same multiply-add
           arithmetic from the Neuron lesson, arranged very carefully.</p>`)}
+        ${reel("Transformers", 2007, `
+          <p>No relation. The movie robots are alien metal with souls; the
+          transformer inside your model file is the stack of identical blocks you
+          just dissected — gather what matters, transform it, repeat. The name
+          comes from a 2017 paper, <i>“Attention Is All You Need”</i>, not from
+          Cybertron.</p>
+          <p>Though the tagline accidentally fits: <b>robots in disguise</b> —
+          nobody expects a file of decimal numbers to write poetry.</p>`)}
       </div>
 
       <div class="col-4" style="display:flex;flex-direction:column;gap:12px">
