@@ -219,7 +219,6 @@ export default async function render(root) {
       if (lps.length) showTok(0);
       PROG.mark("tokens", "realids");
       PROG.mark("tokens", "guessed");
-      PROG.mark("tokens", "sliced");
       journal("tokens", "guess", { model, prompt: prompt.slice(0, 80) });
     } catch (e) {
       res.innerHTML = `<div class="notice warn">${esc(e.message)}</div>`;

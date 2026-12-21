@@ -125,3 +125,43 @@ curl -N -H "$H" :8402/api/events     # SSE: pull/measure progress
   quant_sieve/quant_flow jobs concurrently.
 - ollama 0.40+ dropped `processor` from /api/ps — derive residency from
   `size_vram/size` (see `m["loaded"]` in /api/models).
+
+## Curriculum design rules (from the 2026-12-21 pedagogy audit)
+
+A full teacher's-perspective audit found the experiments excellent but
+the curriculum wrapper thin: quests measure clicks, not understanding;
+nothing checks prediction, retention, or transfer; and levels 8-10 are
+independent pillars (reasoning / alignment / systems), not a sequence.
+More material is planned — these rules exist so additions make the
+whole MORE coherent instead of more cluttered. New material MUST follow
+them:
+
+- **Prerequisite direction.** A level may rely only on concepts its own
+  copy or earlier levels define. Forward references may exist as
+  teasers ("you'll watch this in the next tab") never as required
+  knowledge. (Violations found and fixed: anatomy referenced the
+  Generate loop a level early; embedding-geometry arithmetic sits in
+  level-1 Tokens as decoration — flagged, not yet moved.)
+- **Load budget.** Max 3 experiments per level, one big idea each. A
+  4th idea means the level splits. (think currently carries 5 and is
+  the first split candidate; shape carries 3 heavy ones + the
+  four-lives lecture.)
+- **Quest integrity.** Award on meaningful user action, never on render
+  or page view; one click never awards more than one quest; a quest
+  certifies something the STUDENT did. Known remaining violations:
+  hardware:mapped auto-fires silently in drawMachine() (needs a real
+  trigger or removal); start:met is a redundant side-effect of
+  start:chat.
+- **Prediction before reveal.** Experiments that can surprise (the
+  desk, the duel, truth serum, the race, the reward model) should make
+  the student commit to a prediction first — the single highest-value
+  missing mechanic. New experiments MUST include a checkpoint where
+  outcome isn't obvious.
+- **Structure is a DAG, not a chain.** Topics planned but not yet
+  present (embeddings/RAG, fine-tuning/LoRA, agents & tool use, evals,
+  serving) don't fit a linear integer sequence. Before adding them:
+  introduce the curriculum-as-data manifest (units with prerequisites,
+  objectives, time estimates), tracks (literacy / depth / systems), and
+  a map home view — the flat nav strip already scrolls at 11 tabs.
+- **Synthesis is mandatory.** Every level must end with a closing
+  "now you know / can do / used next" block, not just the nextUp arrow.

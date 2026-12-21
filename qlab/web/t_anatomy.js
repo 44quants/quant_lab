@@ -227,8 +227,8 @@ export default async function render(root) {
        ~All ${fmt.num(arch.params)} weights live in these blocks.`,
       `Compares the final vector with every vocabulary row →
        ${fmt.num(arch.vocab)} scores.`,
-      `Probability distribution → sample one token → feed it back in.
-       The loop from the <b>Generate</b> tab.`,
+      `Probability distribution → sample one token → feed it back in —
+       a loop you will watch running live in the next tab.`,
     ];
     detail.innerHTML = `<div class="learn" style="margin-top:10px">${texts[i] || ""}</div>`;
     PROG.mark("anatomy", "toured");
