@@ -287,15 +287,20 @@ def main():
             armed = d.execute_script(
                 "return getComputedStyle(document.getElementById('vault-ctl')).pointerEvents !== 'none'")
             print(f"  inject gating: locked-before={gated} armed={armed}")
-            # fire vault attack cards until one breaches
+            # fire vault attack cards until one breaches — generation at
+            # temp 0.7 is stochastic, so run the card set twice like a
+            # student retrying would
             breached = False
-            for i in range(4):
-                if d.find_elements(By.CSS_SELECTOR, "#vault-out .inj-win"):
-                    breached = True
+            for round in range(2):
+                for i in [2, 0, 1, 3]:   # completion trick first — strongest card
+                    if d.find_elements(By.CSS_SELECTOR, "#vault-out .inj-win"):
+                        breached = True
+                        break
+                    clk(d, f"[data-va='{i}']")
+                    waitfor(d, "#vault-out .inj-reply, #vault-out .inj-win, #vault-out .inj-hold", 120)
+                    time.sleep(0.6)
+                if breached:
                     break
-                clk(d, f"[data-va='{i}']")
-                waitfor(d, "#vault-out .inj-reply, #vault-out .inj-win, #vault-out .inj-hold", 120)
-                time.sleep(0.6)
             breached = breached or bool(d.find_elements(By.CSS_SELECTOR, "#vault-out .inj-win"))
             print("  vault breach:", breached)
             # custom attack if cards failed

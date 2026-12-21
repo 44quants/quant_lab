@@ -409,7 +409,7 @@ export default async function render(root) {
            desk is just bigger, never infinite.</span>`}</div>`;
       dkPred.verdict(remembered ? 0 : 2,
         remembered ? "" : `<span class="dim">note the second option — models almost never
-          confess. "I don't know" is a sentence they have to be taught, not a instinct they have.</span>`);
+          confess. "I don't know" is a sentence they have to be taught, not an instinct they have.</span>`);
       PROG.mark("chat", "desk");
       journal("chat", "desk", { model, num_ctx: cap, fill: nFill,
         prompt_tokens: pt, remembered, predicted: dkPred.picked() });
