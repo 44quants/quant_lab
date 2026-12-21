@@ -770,3 +770,11 @@ nav.nav-more.nav-before {
 /* tables scroll horizontally inside their card instead of crushing mobile */
 .twrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .twrap table { min-width: 100%; width: max-content; }
+
+/* backward glance — journal recall at unit openings */
+.recall { border: 1px dashed var(--line2); border-radius: 10px; padding: 9px 14px 8px;
+  margin: 0 0 14px; font-size: 12px; line-height: 1.55; color: var(--fg2);
+  background: rgba(167,139,250,.03); }
+.recall-tag { display: block; font-family: var(--mono); font-size: 9px; letter-spacing: .09em;
+  text-transform: uppercase; color: var(--accent2); margin-bottom: 3px; opacity: .85; }
+.recall-body b { color: var(--fg); }

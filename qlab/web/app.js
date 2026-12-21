@@ -455,7 +455,57 @@ export async function getArch(name) {
 }
 
 export async function journal(tab, kind, data) {
-  try { await post("/api/journal", { tab, kind, data }); } catch (e) {}
+  try { await post("/api/journal", { tab, kind, data }); _journalCache = null; } catch (e) {}
+}
+
+/* ---------- backward glances: the journal remembers the student ----------
+   When a unit opens, surface one artifact the student personally produced
+   in an earlier lesson, phrased as a retrieval question. Retrieval practice
+   is what makes memory stick — and the bench is theirs, not a textbook's. */
+const RECALLS = {
+  generate: {
+    kind: "letters", from: "tokens",
+    text: d => `In Tokens, your ${esc(d.model)} said “${esc(d.word)}” has ${esc(d.said)}
+      ‘${esc(d.letter)}’ — ${String(d.said) === String(d.truth)
+        ? `a lucky hit (even blind dice land sometimes)`
+        : `the truth was ${d.truth}`}. <b>Do you remember why it can't count
+      letters?</b> Today you'll watch it write beautiful text anyway — one dice-roll at a time.`,
+  },
+  think: {
+    kind: "desk", from: "chat",
+    text: d => `In Chat, your ${esc(d.model)} ${d.remembered ? "remembered" : "<b>forgot</b>"} your
+      name once the desk filled up. Do you remember where the name went? Today the question is
+      different: what does the machine do when the problem is <b>hard</b>?`,
+  },
+  scale: {
+    kind: "measure", from: "hardware",
+    text: d => `Your own bench measured it: ${esc(d.model)} at ${fmt.ctx(d.ctx)} context costs
+      <b>${fmt.gb(d.ps_vram_gb)}</b> of VRAM. Today: what those gigabytes buy — and what
+      happens when users arrive in a crowd.`,
+  },
+};
+let _journalCache = null;
+async function journalItems() {
+  if (_journalCache) return _journalCache;
+  try {
+    const d = await get("/api/journal?limit=200");
+    _journalCache = d.items || [];
+  } catch (e) { _journalCache = []; }
+  return _journalCache;
+}
+export async function mountRecall(appEl, tab) {
+  const cfg = RECALLS[tab];
+  if (!cfg) return;
+  const items = await journalItems();
+  const hit = items.find(e => e.kind === cfg.kind);   /* journal is newest-first */
+  if (!hit || !hit.data) return;
+  const head = appEl.querySelector(".lab-head");
+  if (!head) return;
+  const div = document.createElement("div");
+  div.className = "recall";
+  div.innerHTML = `<span class="recall-tag">backward glance — from your own ${cfg.from} bench</span>
+    <span class="recall-body">${cfg.text(hit.data)}</span>`;
+  head.after(div);
 }
 
 /* ollama-down / empty-library guard for experiments */
@@ -639,6 +689,7 @@ async function route() {
     app.innerHTML = "";
     await mod.default(app);
     paintQuests(tab);
+    mountRecall(app, tab);
   } catch (e) {
     app.innerHTML = `<div class="lab"><div class="lab-inner">
       <div class="notice warn">tab failed to load: ${esc(e.message || e)}</div></div></div>`;

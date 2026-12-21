@@ -174,6 +174,13 @@ wrapper thin; the fix was a curriculum layer, now live:
   deployments, differential diagnosis integrating all tracks.
   Graduation quotes the student's own journal measurements back at
   them (backward-glance retention wiring).
+- **Backward glances at unit openings** — `RECALLS` in app.js maps a
+  unit to a journal artifact kind from a prerequisite lesson; when the
+  student has one on record, `mountRecall` (wired centrally in route())
+  inserts a slim retrieval prompt after the lab head — "your model said
+  X — do you remember why?" Currently: generate←letters, think←desk,
+  scale←measure. When a new unit depends on a measurable earlier
+  artifact, add one entry — it's the spacing effect, almost free.
 - **Load budget** — one big idea per unit; ~3 experiments is the
   practical ceiling (think/truth split was the first enforcement).
   The idea-test is the real constraint, not the count: Generate
