@@ -188,18 +188,36 @@ function _progRead() {
 }
 function _progWrite(p) { localStorage.setItem(PROG_KEY, JSON.stringify(p)); }
 
+function _progChanged(tab) {
+  paintNav();
+  paintQuests(tab);
+  document.dispatchEvent(new CustomEvent("qlab:prog"));
+}
+
 export const PROG = {
   has: (tab, q) => !!_progRead()[tab + ":" + q],
+  when: (tab, q) => _progRead()[tab + ":" + q] || 0,
   mark(tab, q, silent = false) {
     const p = _progRead();
     const k = tab + ":" + q;
     if (p[k]) return;
     p[k] = Date.now();
     _progWrite(p);
-    paintNav();
-    paintQuests(tab);
+    _progChanged(tab);
     if (!silent) toast(`✦ quest done — ${QUEST_TEXT[tab]?.[q] || q}`, "achv");
     if (allDone()) setTimeout(() => celebrate(), 600);
+  },
+  unmark(tab, q) {
+    const p = _progRead();
+    if (!p[tab + ":" + q]) return;
+    delete p[tab + ":" + q];
+    _progWrite(p);
+    _progChanged(tab);
+  },
+  reset() {
+    _progWrite({});
+    celebrated = false;
+    _progChanged("");
   },
   tabDone: (tab) => (QUESTS[tab] || []).filter(q => PROG.has(tab, q)),
   all: () => _progRead(),
@@ -228,7 +246,12 @@ function celebrate() {
 export function paintQuests(tab) {
   document.querySelectorAll(`.quest[data-quest]`).forEach(q => {
     const id = q.getAttribute("data-quest");
-    q.classList.toggle("done", PROG.has(tab, id));
+    const tb = q.getAttribute("data-qtab") || tab;
+    const ts = PROG.when(tb, id);
+    q.classList.toggle("done", !!ts);
+    q.setAttribute("data-tip", ts
+      ? `done ${new Date(ts).toLocaleDateString()} — click to un-mark it and redo the experiment`
+      : "not done yet — the experiment below earns it. click to mark it done by hand instead");
   });
 }
 
@@ -251,7 +274,7 @@ export function paintNav() {
 
 export function labHead(tab, title, sub) {
   const quests = (QUESTS[tab] || []).map(q =>
-    `<span class="quest" data-quest="${q}" data-tip="quest: ${esc(QUEST_TEXT[tab][q])}">${esc(QUEST_TEXT[tab][q])}</span>`).join("");
+    `<span class="quest" data-quest="${q}" data-qtab="${tab}">${esc(QUEST_TEXT[tab][q])}</span>`).join("");
   const pos = trackPos(tab);
   const u = UNIT[tab];
   const chip = pos && u
@@ -626,6 +649,41 @@ document.addEventListener("click", (e) => {
   }
 });
 function q_len(u) { return u.check.length; }
+
+/* quest chips are student-controlled: click toggles done/not-done.
+   honor system — un-marking is the honest move when a quest fired
+   but the concept didn't land; marking by hand is the student's call. */
+document.addEventListener("click", (e) => {
+  const qel = e.target.closest(".quest[data-quest]");
+  if (!qel) return;
+  const tab = qel.getAttribute("data-qtab");
+  const id = qel.getAttribute("data-quest");
+  if (!tab || !id) return;
+  if (PROG.has(tab, id)) {
+    PROG.unmark(tab, id);
+    toast(`unmarked — ${QUEST_TEXT[tab]?.[id] || id}. the experiment is yours to redo`);
+  } else {
+    PROG.mark(tab, id, true);
+    toast(`marked done by hand — ${QUEST_TEXT[tab]?.[id] || id}. your call`);
+  }
+});
+
+/* progress reset — lives on the path map; delegated because the map
+   repaints itself (outerHTML swap) whenever progress changes */
+document.addEventListener("click", async (e) => {
+  if (!e.target.closest("#prog-reset")) return;
+  const yes = await dlg("Reset all progress?",
+    `<p>Every quest in every lesson goes back to undone — the path closes up again
+     and you walk it fresh.</p>
+     <p class="dim" style="font-size:11.5px">Your lab journal stays untouched: the record of
+     experiments you actually ran is history, and history isn't erased. Only the
+     "what have I mastered" marks reset.</p>`,
+    [{ label: "keep my progress", value: 0 },
+     { label: "reset everything", cls: "primary", value: 1 }]);
+  if (yes !== 1) return;
+  PROG.reset();
+  toast("progress reset — the path is new again");
+});
 
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-pull]");

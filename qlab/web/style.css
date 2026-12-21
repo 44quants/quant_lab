@@ -157,10 +157,15 @@ a.inline { color: var(--accent); }
 .quests { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .quest {
   display: inline-flex; align-items: center; gap: 6px;
-  border: 1px solid var(--line); border-radius: 20px; padding: 3px 10px;
+  border: 1px solid var(--line); border-radius: 20px; padding: 5px 10px;
   font-family: var(--mono); font-size: 10.5px; color: var(--dim);
   background: var(--bg2);
+  cursor: pointer; user-select: none;
+  transition: border-color .15s, color .15s;
 }
+.quest[data-tip] { cursor: pointer; }
+.quest:hover { border-color: var(--dim); color: var(--fg2); }
+.quest.done:hover { border-color: rgba(74,222,128,.7); }
 .quest::before { content: "○"; color: var(--dim); }
 .quest.done { color: var(--green); border-color: rgba(74,222,128,.4); }
 .quest.done::before { content: "●"; color: var(--green); }
@@ -623,6 +628,14 @@ td.num, th.num { text-align: right; font-family: var(--mono); white-space: nowra
 .pmap-head h2 { margin: 0; font-size: 15px; letter-spacing: .4px; }
 .pmap-cont { font-size: 12px; font-weight: 600; color: var(--bg);
   background: var(--accent); border-radius: 7px; padding: 4px 12px; text-decoration: none; }
+
+.pmap-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line);
+  font-size: 10.5px; font-family: var(--mono); }
+.pmap-reset { background: none; border: 1px solid var(--line); border-radius: 20px;
+  color: var(--dim); font-family: var(--mono); font-size: 10px; padding: 4px 12px;
+  cursor: pointer; transition: border-color .15s, color .15s; }
+.pmap-reset:hover { border-color: var(--red, #f87171); color: var(--red, #f87171); }
 .pmap-cont:hover { filter: brightness(1.1); }
 .plane { margin-bottom: 12px; }
 .plane-h { display: flex; align-items: baseline; gap: 8px; font-size: 12px; margin-bottom: 6px; flex-wrap: wrap; }

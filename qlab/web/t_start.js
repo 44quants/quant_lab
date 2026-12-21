@@ -1,6 +1,7 @@
 /* Tab 1 — Start: "AI, unmagicked". What a model is + first local chat. */
 import { QL, esc, h, post, fmt, labHead, synthesis, modelPick, metricsStrip,
-         PROG, ollamaGuard, journal, toast, getArch, UNITS, TRACKS, QUESTS, reel } from "./app.js";
+         PROG, ollamaGuard, journal, toast, getArch, UNITS, TRACKS, QUESTS, QUEST_TEXT,
+         reel, cleanup } from "./app.js";
 
 const CELLS = 80;   // cells in the "file of numbers" strip
 
@@ -40,7 +41,10 @@ function pathMap() {
           <div class="pn-t">${esc(u.title)}</div>
           <div class="pn-tag">${esc(u.tagline)}</div>
           <div class="pn-meta">
-            <span class="pn-q${st.done ? " ok" : ""}">${st.nDone}/${st.nTotal} quests</span>
+            <span class="pn-q${st.done ? " ok" : ""}" data-tip="${esc((QUESTS[u.id] || []).map(q => {
+              const ts = PROG.when(u.id, q);
+              return `${ts ? "●" : "○"} ${QUEST_TEXT[u.id]?.[q] || q}${ts ? "  ·  " + new Date(ts).toLocaleDateString() : ""}`;
+            }).join("\n"))}">${st.nDone}/${st.nTotal} quests</span>
             <span class="pn-min">~${u.minutes} min</span>
           </div>
           ${st.locked ? `<div class="pn-need">do first: ${st.needsMissing.map(esc).join(", ")}</div>` : ""}
@@ -63,6 +67,11 @@ function pathMap() {
       ${!anyProgress ? `<span class="dim" style="font-size:11px">begin at Start — everything else unlocks naturally. You can peek anywhere; the order is a suggestion, not a wall.</span>` : ""}
     </div>
     ${lanes}
+    <div class="pmap-foot">
+      <span class="dim">progress here is <b>yours</b>, not the machine's: click any quest chip
+      inside a lesson to mark or un-mark it — un-mark whatever you haven't truly mastered.</span>
+      <button class="pmap-reset" id="prog-reset">reset all progress</button>
+    </div>
   </div>`;
 }
 
@@ -259,4 +268,13 @@ export default async function render(root) {
   }
   btn.addEventListener("click", send);
   inp.addEventListener("keydown", e => { if (e.key === "Enter") send(); });
+
+  /* ---- live map repaint when progress changes anywhere ---- */
+  function repaintMap() {
+    const el = document.getElementById("pmap");
+    if (el) el.outerHTML = pathMap();
+  }
+  const onProg = () => repaintMap();
+  document.addEventListener("qlab:prog", onProg);
+  cleanup(() => document.removeEventListener("qlab:prog", onProg));
 }

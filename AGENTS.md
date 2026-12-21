@@ -88,6 +88,15 @@ curl -N -H "$H" :8402/api/events     # SSE: pull/measure progress
 - `PROG.mark(tab, quest)` awards quests; `paintQuests(tab)` re-checks
   `.quest` chips. Award on *user action*, not on render — auto-firing on
   load defeats the point (was a bug in t_tokens).
+- Progress is student-controlled: `.quest` chips are click-to-toggle
+  (delegated handler in app.js), `PROG.unmark/reset` exist, and
+  `PROG.reset()` also re-arms the finale (`celebrated = false`). Every
+  mutation funnels through `_progChanged()` → paintNav + paintQuests +
+  a `qlab:prog` CustomEvent; the path map re-renders itself off that
+  event (registered in t_start with `cleanup()` removal — direct element
+  handlers inside `#pmap` would die on its outerHTML swap, which is why
+  `#prog-reset` is delegated from app.js instead). `paintQuests` owns
+  the chips' data-tip text — don't set quest tooltips in labHead.
 - Clicking below-the-fold elements in selenium: `scrollIntoView` first —
   plain `.click()` fails silently (see `clk()` in tests/func.py).
 - `fmt.gb` takes GiB (binary); `fmt.gbS` takes GB (ollama's decimal
