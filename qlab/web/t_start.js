@@ -43,7 +43,7 @@ function pathMap() {
             <span class="pn-q${st.done ? " ok" : ""}">${st.nDone}/${st.nTotal} quests</span>
             <span class="pn-min">~${u.minutes} min</span>
           </div>
-          ${st.locked ? `<div class="pn-need">warms up with: ${st.needsMissing.map(esc).join(", ")}</div>` : ""}
+          ${st.locked ? `<div class="pn-need">do first: ${st.needsMissing.map(esc).join(", ")}</div>` : ""}
         </a>`;
     }).join("");
     return `<div class="plane">
