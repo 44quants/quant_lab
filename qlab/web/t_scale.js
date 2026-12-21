@@ -2,7 +2,7 @@
    micro-batching, concurrency economics, and Mixture-of-Experts vs dense. */
 import { QL, esc, get, post, fmt, labHead, modelPick,
          PROG, ollamaGuard, journal, getArch, cleanup,
-         deeper, synthesis } from "./app.js";
+         deeper, synthesis, predictHTML, wirePredict } from "./app.js";
 
 /* filler prompt of ~nTokens — repetitive but natural text */
 const FILLER_P = `The history of computing is a story of abstraction. First we moved
@@ -122,8 +122,13 @@ export default async function render(root) {
         <div class="ctl-row"><label>model</label>${modelPick("cp-model")}</div>
         <div class="btn-row">
           <button id="cp-1">▶ 1 user</button>
-          <button id="cp-4" class="primary">▶▶ 4 users at once</button>
+          <button id="cp-4" class="primary" disabled>▶▶ 4 users at once</button>
         </div>
+        ${predictHTML("cp-pred",
+          "run 1 user first for the baseline. Then: 4 users type at the same time — the total wall-clock for all four will be…",
+          ["about the same as one — a nearly free lunch",
+           "about 4× as long — they wait in line",
+           "somewhere in between"])}
         <div id="cp-rows" style="margin-top:10px"></div>
         <div id="cp-verdict" style="margin-top:8px"></div>` : ollamaGuard()}
       </div>
@@ -160,7 +165,12 @@ export default async function render(root) {
         <div class="ctl-row"><label>dense</label>${modelPick("mx-dense", { value: denseDefault })}
           <label style="width:auto">${moeModels.length ? "moe" : "vs"}</label>
           ${modelPick("mx-moe", { value: moeDefault || models[models.length - 1]?.name })}
-          <button id="mx-go" class="primary" style="margin-left:auto">race them</button></div>
+          <button id="mx-go" class="primary" style="margin-left:auto" disabled>race them</button></div>
+        ${predictHTML("mx-pred",
+          "before the race — who writes faster, and why?",
+          ["the smaller dense model — fewer weights to read",
+           "the bigger one can win — if most of its weights sleep",
+           "dead heat — size is all that matters"])}
         ${moeModels.length ? "" : `<div class="dim" style="font-size:10.5px;margin-top:2px">
           no mixture-of-experts model in your library — the race still teaches speed-vs-size
           with any two models. (a qwen "a3b" or mixtral-class model makes it dramatic.)</div>`}
@@ -370,13 +380,20 @@ export default async function render(root) {
            others wait in line. Real inference servers (and ollama with parallel
            enabled) pack the sequences into shared weight-reads — the carpool
            you're <i>not</i> seeing here is exactly what you're missing.`}</div>`;
+      /* ratio ≈ 4 → perfect batching (same total time) · ≈ 1 → serialized queue */
+      const cpOutcome = ratio > 2.5 ? 0 : ratio < 1.4 ? 1 : 2;
+      cpPred.verdict(cpOutcome, "");
       PROG.mark("scale", "carpool");
-      journal("scale", "carpool", { model, ratio: +ratio.toFixed(2) });
+      journal("scale", "carpool", { model, ratio: +ratio.toFixed(2),
+        predicted: cpPred.picked() });
     } else {
       verdictEl.innerHTML = `<div class="dim" style="font-size:11px">now run the other count — the verdict needs both.</div>`;
     }
     cpBusy = false;
   }
+  const cpPred = wirePredict(root, "cp-pred", {
+    onFirstPick: () => { root.querySelector("#cp-4").disabled = false; },
+    onPick: () => { root.querySelector("#cp-4").disabled = false; }, changeable: true });
   root.querySelector("#cp-1").addEventListener("click", () => carpool(1));
   root.querySelector("#cp-4").addEventListener("click", () => carpool(4));
 
@@ -475,6 +492,10 @@ export default async function render(root) {
   cleanup(() => clearInterval(feedTimer));
 
   /* ================= MoE vs dense race ================= */
+  const mxPred = wirePredict(root, "mx-pred", {
+    onFirstPick: () => { const b = root.querySelector("#mx-go"); if (b) b.disabled = false; },
+    onPick: () => { const b = root.querySelector("#mx-go"); if (b) b.disabled = false; },
+    changeable: true });
   let mxBusy = false;
   root.querySelector("#mx-go")?.addEventListener("click", async () => {
     if (mxBusy) return;
@@ -545,8 +566,16 @@ export default async function render(root) {
                eat some of the advantage. On bigger VRAM the gap widens in the MoE's favor.</span>` : "")
           : `two dense models — speed tracks size, because every token reads every weight.
              that's exactly the rule MoE exists to break.`}</div>` : "");
+    /* prediction verdict: with two finishers, faster decode wins;
+       a within-5% photo finish counts as the dead heat */
+    if (rows.length === 2 && rows.every(r => !r.error)) {
+      const rWin = rows[1].tok_s > rows[0].tok_s * 1.05 ? 1
+                 : rows[0].tok_s > rows[1].tok_s * 1.05 ? 0 : 2;
+      mxPred.verdict(rWin, "");
+    }
     PROG.mark("scale", "experts");
-    journal("scale", "race", { rows: rows.map(r => ({ name: r.name, tok_s: r.tok_s || 0 })) });
+    journal("scale", "race", { rows: rows.map(r => ({ name: r.name, tok_s: r.tok_s || 0 })),
+      predicted: mxPred.picked() });
     mxBusy = false;
   });
 }

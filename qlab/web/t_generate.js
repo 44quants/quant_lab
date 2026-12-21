@@ -2,7 +2,7 @@
    determinism, speed, and the confident lie. */
 import { QL, esc, h, post, apiStream, fmt, labHead, synthesis, modelPick,
          probBars, metricsStrip, PROG, ollamaGuard, journal, toast,
-         cleanup, deeper } from "./app.js";
+         cleanup, deeper, predictHTML, wirePredict } from "./app.js";
 
 export default async function render(root) {
   const models = QL.models;
@@ -92,7 +92,12 @@ export default async function render(root) {
           <div class="exp-hint">Two identical runs — same prompt, seed 42,
             temperature 0.8. If it's "a program", outputs must match <b>bit
             for bit</b>.</div>
-          <div class="btn-row"><button id="d-go">run A + B (same seed)</button></div>
+          ${predictHTML("d-pred",
+            "same prompt, same seed, same machine — run twice. The texts will be…",
+            ["identical — it's a program, not a mood",
+             "different — there's real randomness inside",
+             "identical words, but random timing"])}
+          <div class="btn-row"><button id="d-go" disabled>run A + B (same seed)</button></div>
           <div id="d-res" style="margin-top:8px"></div>
         </div>
         <div class="card exp">
@@ -327,6 +332,9 @@ export default async function render(root) {
 
   /* ---------------- determinism duel ---------------- */
   const dres = root.querySelector("#d-res");
+  const dPred = wirePredict(root, "d-pred", {
+    onFirstPick: () => { root.querySelector("#d-go").disabled = false; },
+    onPick: () => { root.querySelector("#d-go").disabled = false; }, changeable: true });
   root.querySelector("#d-go").addEventListener("click", async () => {
     const model = root.querySelector("#g-model")?.value || QL.teach;
     const prompt = "Write one sentence about the moon.";
@@ -347,8 +355,11 @@ export default async function render(root) {
           : `<b class="dim">outputs differed</b> — unusual; sampling uses GPU
              parallelism which can introduce tiny nondeterminism even with a
              fixed seed.`}</div>`;
+      dPred.verdict(same ? 0 : 1,
+        same ? "" : `<span class="dim">(GPU parallelism can genuinely introduce
+          tiny nondeterminism — so if they differed, option two earned its point.)</span>`);
       PROG.mark("generate", "seeded");
-      journal("generate", "seeded", { model, same });
+      journal("generate", "seeded", { model, same, predicted: dPred.picked() });
     } catch (e) { dres.innerHTML = `<div class="notice warn">${esc(e.message)}</div>`; }
   });
 

@@ -1,6 +1,7 @@
 /* Tab 2 — Tokens: text → numbers, and the model's one-chunk-at-a-time guess. */
 import { QL, esc, h, post, fmt, labHead, synthesis, modelPick, probBars,
-         PROG, ollamaGuard, journal, toast, getArch, deeper } from "./app.js";
+         PROG, ollamaGuard, journal, toast, getArch, deeper, predictHTML,
+         wirePredict } from "./app.js";
 
 /* illustrative tokenizer — NOT the real vocab (that lives inside the model
    file). Greedy longest-match over a small list of common chunks; falls back
@@ -144,8 +145,12 @@ export default async function render(root) {
           <span class="chip pick" tabindex="0" role="button" data-w="hippopotamus" data-l="p">hippopotamus · p</span>
           <span class="chip pick" tabindex="0" role="button" data-w="unbelievable" data-l="e">unbelievable · e</span>
         </div>
+        ${predictHTML("lc-pred",
+          "before you ask: the model never sees letters — only chunks. Will it count them correctly?",
+          ["yes — it can read the word fine",
+           "no — it's blindfolded, it will guess"])}
         <div class="btn-row">
-          <button id="lc-go" class="primary">ask it to count the letters</button>
+          <button id="lc-go" class="primary" disabled>ask it to count the letters</button>
         </div>
         <div id="lc-res" style="margin-top:12px"></div>` : ollamaGuard()}
       </div>
@@ -245,6 +250,9 @@ export default async function render(root) {
       root.querySelector("#lc-letter").value = c.dataset.l;
     }));
   const lcRes = root.querySelector("#lc-res");
+  const lcPred = wirePredict(root, "lc-pred", {
+    onFirstPick: () => { root.querySelector("#lc-go").disabled = false; },
+    onPick: () => { root.querySelector("#lc-go").disabled = false; }, changeable: true });
   let lcBusy = false;
   async function countLetters() {
     const word = root.querySelector("#lc-word").value.trim();
@@ -275,8 +283,15 @@ export default async function render(root) {
           ${toks.map(t => `<span class="mono">"${esc(t.trim() || "␣")}"</span>`).join(" + ")}
           is like counting pages by looking at a book's cover. Asking a model for letters
           is asking it to describe a picture it never saw.</div>`;
+      /* honesty in grading the prediction: being right-by-memorization still
+         means "yes" happened — but the note already explains it was luck */
+      lcPred.verdict(+said === truth ? 0 : 1,
+        +said === truth ? `<span class="dim">right answer, wrong method — it can't see
+          letters; it remembered or guessed. try a nonsense word like "blorptastic"
+          and watch the luck run out.</span>` : "");
       PROG.mark("tokens", "letters");
-      journal("tokens", "letters", { model, word, letter, truth, said });
+      journal("tokens", "letters", { model, word, letter, truth, said,
+        predicted: lcPred.picked() });
     } catch (e) {
       lcRes.innerHTML = `<div class="notice warn">${esc(e.message)}</div>`;
     }

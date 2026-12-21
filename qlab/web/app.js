@@ -309,6 +309,59 @@ export function deeper(title, innerHtml) {
   return `<details class="deeper"><summary><span class="deeper-tag">dig deeper</span>${esc(title)}<span class="deeper-skip">skippable — the story doesn't need it</span></summary><div class="deeper-body">${innerHtml}</div></details>`;
 }
 
+/* prediction checkpoint — commit before the reveal. The single most
+   evidence-backed mechanic in conceptual-change teaching: a prediction
+   you have to stand behind turns "watching a demo" into a test of your
+   mental model. Being wrong is the good outcome — it's the update. */
+export function predictHTML(id, question, options) {
+  return `<div class="pred" id="${id}">
+    <div class="pred-q"><span class="pred-tag">predict first</span>${esc(question)}</div>
+    <div class="pred-opts">${options.map((o, i) =>
+      `<span class="chip pick pred-opt" tabindex="0" role="button" data-i="${i}">${esc(o)}</span>`).join("")}
+    </div>
+    <div class="pred-note" id="${id}-note"></div>
+  </div>`;
+}
+
+/* wire the chips inside a predictHTML block.
+   opts.onFirstPick(idx) — fires once, use it to arm the run button.
+   Returns an object with picked() and verdict(correctIdx, html):
+   paints the right/wrong chips and appends the reflection line. */
+export function wirePredict(root, id, opts = {}) {
+  const box = root.querySelector("#" + id);
+  if (!box) return { picked: () => null, verdict: () => {} };
+  let idx = null, first = true;
+  box.querySelectorAll(".pred-opt").forEach(c =>
+    c.addEventListener("click", () => {
+      if (idx !== null && !opts.changeable) return;   // commitment means locking in
+      idx = +c.dataset.i;
+      box.querySelectorAll(".pred-opt").forEach(x =>
+        x.classList.toggle("acc", +x.dataset.i === idx));
+      if (first) { first = false; opts.onFirstPick?.(idx); }
+      else opts.onPick?.(idx);
+    }));
+  return {
+    picked: () => idx,
+    reset: () => { idx = null; first = true;
+      box.querySelectorAll(".pred-opt").forEach(x => x.classList.remove("acc", "good", "bad"));
+      const n = box.querySelector(".pred-note"); if (n) n.innerHTML = ""; },
+    verdict: (correctIdx, html) => {
+      box.querySelectorAll(".pred-opt").forEach(x => {
+        const xi = +x.dataset.i;
+        if (correctIdx != null && xi === correctIdx) x.classList.add("good");
+        if (xi === idx && correctIdx != null && xi !== correctIdx) x.classList.add("bad");
+      });
+      const n = box.querySelector(".pred-note");
+      if (!n) return;
+      const hit = correctIdx != null && idx === correctIdx;
+      n.innerHTML = (idx == null ? "" :
+        hit ? `<span class="pred-hit">you called it — nice mental model.</span> `
+            : `<span class="pred-miss">you predicted otherwise — even better:
+               the experiment just updated your model of the machine. That's the point of predicting.</span> `) + (html || "");
+    },
+  };
+}
+
 export function modelPick(id, opts = {}) {
   const ms = QL.models;
   const sel = `<select id="${id}" class="mpick">${ms.map(m =>

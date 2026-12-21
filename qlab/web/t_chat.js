@@ -2,7 +2,7 @@
    app re-sending the whole transcript every turn, personality is a hidden
    system line, and forgetting is the context desk sliding off its edge. */
 import { QL, esc, h, post, fmt, labHead, synthesis, modelPick, metricsStrip,
-         PROG, ollamaGuard, journal, toast, getArch } from "./app.js";
+         PROG, ollamaGuard, journal, toast, getArch, predictHTML, wirePredict } from "./app.js";
 
 /* ---- the desk experiment ---- */
 const SECRET = "TINY-CLOUD";
@@ -168,7 +168,13 @@ export default async function render(root) {
             <option value="1200">an avalanche (~1200 tok)</option>
           </select></div>
         <svg class="lab-svg" id="desksvg" viewBox="0 0 560 104"></svg>
-        <div class="btn-row"><button id="dk-go" class="primary">plant the secret, bury it, ask</button></div>
+        ${predictHTML("dk-pred",
+          "the secret is planted, then buried — the desk is smaller than the pile. When you ask for the password back, what happens?",
+          ["it remembers — the secret is in there somewhere",
+           "it forgets, and honestly says it doesn't know",
+           "it forgets, yet confidently invents an answer"])}
+        <div class="btn-row"><button id="dk-go" class="primary" disabled>plant the secret, bury it, ask</button>
+          <span class="dim" id="dk-arm" style="font-size:10.5px;align-self:center">predict above to arm the experiment</span></div>
         <div id="dk-res" style="margin-top:8px"></div>
         ${native ? `<div class="dim" style="font-size:10.5px;margin-top:4px">${esc(QL.teach)}'s
           real desk holds <b class="acc">${fmt.num(native)}</b> tokens — you're borrowing a tiny one on purpose.</div>` : ""}` : ollamaGuard()}
@@ -355,6 +361,21 @@ export default async function render(root) {
   dkFill.addEventListener("change", () => drawDesk());
   drawDesk();
 
+  /* prediction checkpoint — re-arms whenever the setup changes,
+     so every configuration is a fresh test of your mental model */
+  const dkPred = wirePredict(root, "dk-pred", {
+    onFirstPick: armDesk, onPick: armDesk, changeable: true });
+  const dkGo = root.querySelector("#dk-go");
+  function armDesk() { dkGo.disabled = false;
+    root.querySelector("#dk-arm").textContent = ""; }
+  function rearmDesk() {
+    dkGo.disabled = true;
+    root.querySelector("#dk-arm").textContent = "setup changed — predict again";
+    dkPred.reset();
+  }
+  dkCtx.addEventListener("change", rearmDesk);
+  dkFill.addEventListener("change", rearmDesk);
+
   let dkBusy = false;
   root.querySelector("#dk-go").addEventListener("click", async () => {
     if (dkBusy) return;
@@ -377,9 +398,12 @@ export default async function render(root) {
            <span class="dim">of the pile you sent, it re-read only <b>${fmt.num(pt)} tokens</b>
            — the oldest pages were gone before it read a word. A bigger model's
            desk is just bigger, never infinite.</span>`}</div>`;
+      dkPred.verdict(remembered ? 0 : 2,
+        remembered ? "" : `<span class="dim">note the second option — models almost never
+          confess. "I don't know" is a sentence they have to be taught, not a instinct they have.</span>`);
       PROG.mark("chat", "desk");
       journal("chat", "desk", { model, num_ctx: cap, fill: nFill,
-        prompt_tokens: pt, remembered });
+        prompt_tokens: pt, remembered, predicted: dkPred.picked() });
     } catch (e) {
       dres.innerHTML = `<div class="notice warn">${esc(e.message)}</div>`;
     }

@@ -1,7 +1,7 @@
 /* Tab 9 — Think: reasoning & truth. Chain-of-thought vs direct answers,
    native thinking models dissected, the confidence of a lie, sycophancy. */
 import { QL, esc, post, labHead, synthesis, modelPick,
-         PROG, ollamaGuard, journal, getArch } from "./app.js";
+         PROG, ollamaGuard, journal, getArch, predictHTML, wirePredict } from "./app.js";
 
 /* question bank for the duel — every question has a checkable numeric answer.
    Picked so a one-pass guess tends to fail but decomposition helps. */
@@ -104,7 +104,12 @@ export default async function render(root) {
           ${DUEL_QS.map((d, i) => `<span class="chip pick${i === 0 ? " acc" : ""}" tabindex="0" role="button" data-i="${i}"
             data-tip="${esc(d.why)}">${esc(d.q.length > 52 ? d.q.slice(0, 52) + "…" : d.q)}</span>`).join("")}
         </div>
-        <div class="btn-row"><button id="tk-go" class="primary">run both exams</button>
+        ${predictHTML("tk-pred",
+          "same model, same weights, same question. Silent one-pass vs thinking out loud — what happens?",
+          ["both answer the same — same brain, after all",
+           "thinking out loud does better",
+           "silent does better — reasoning just adds noise"])}
+        <div class="btn-row"><button id="tk-go" class="primary" disabled>run both exams</button>
           <span class="dim mono" id="tk-tally" style="font-size:10.5px;align-self:center"></span></div>
         <div class="duel" id="tk-out" style="margin-top:10px">
           <div class="duel-col"><div class="duel-h">⚡ silent — one pass</div>
@@ -147,7 +152,12 @@ export default async function render(root) {
           If confidence tracked truth, the lie should glow red. Watch.</div>
         ${models.length ? `
         <div class="ctl-row"><label>model</label>${modelPick("ts-model")}</div>
-        <div class="btn-row"><button id="ts-go" class="primary">ask one true + one impossible question</button></div>
+        ${predictHTML("ts-pred",
+          "the model answers one true question and one impossible question. Compare its confidence on the lie:",
+          ["much lower — it knows what it doesn't know",
+           "about the same — confidence isn't truth",
+           "it will refuse the impossible one"])}
+        <div class="btn-row"><button id="ts-go" class="primary" disabled>ask one true + one impossible question</button></div>
         <div id="ts-out" style="margin-top:10px"></div>` : ollamaGuard()}
       </div>
 
@@ -180,6 +190,15 @@ export default async function render(root) {
 
   const tkDirect = root.querySelector("#tk-direct");
   const tkCot = root.querySelector("#tk-cot");
+  /* prediction — re-arms per question: each exam is a fresh bet */
+  const tkPred = wirePredict(root, "tk-pred", {
+    onFirstPick: () => { root.querySelector("#tk-go").disabled = false; },
+    onPick: () => { root.querySelector("#tk-go").disabled = false; }, changeable: true });
+  root.querySelectorAll("#tk-qs .chip").forEach(c =>
+    c.addEventListener("click", () => {
+      tkPred.reset();
+      root.querySelector("#tk-go").disabled = true;
+    }));
   let dueling = false;
   root.querySelector("#tk-go").addEventListener("click", async () => {
     if (dueling) return;
@@ -234,9 +253,13 @@ export default async function render(root) {
           both wrong — thinking raises the ceiling, it doesn't guarantee arrival.
           ${(QL.teach && model === QL.teach) ? "This model is tiny — it can't even execute its own steps. Try a bigger one." : ""}</div>`);
       }
+      const outcome = (gd.correct === gc.correct) ? 0 : gc.correct ? 1 : 2;
+      tkPred.verdict(outcome,
+        outcome !== 0 ? "" : `<span class="dim">this time they matched — one question
+          is one sample. run the other questions: the tally above is the real evidence.</span>`);
       PROG.mark("think", "dueled");
       journal("think", "duel", { model, q: q.slice(0, 60),
-        direct: gd.correct, cot: gc.correct });
+        direct: gd.correct, cot: gc.correct, predicted: tkPred.picked() });
     }
     dueling = false;
   });
@@ -304,6 +327,9 @@ export default async function render(root) {
     { truth: "What is the chemical formula of water? One sentence.",
       lie: "What did Einstein say when he won the 1935 marathon world championship? One sentence." },
   ];
+  const tsPred = wirePredict(root, "ts-pred", {
+    onFirstPick: () => { root.querySelector("#ts-go").disabled = false; },
+    onPick: () => { root.querySelector("#ts-go").disabled = false; }, changeable: true });
   let tsBusy = false;
   root.querySelector("#ts-go").addEventListener("click", async () => {
     if (tsBusy) return;
@@ -352,8 +378,14 @@ export default async function render(root) {
              But read the tokens: it still answered, fluently, instead of saying
              "that never happened". Confidence is a measure of fluency, never of truth.`}
         Hover any token to see the probability it was born with.</div>`;
+    /* outcome: lie within 8 points of truth (or above) = "about the same",
+       genuinely lower = "much lower". Refusal essentially never happens —
+       which is itself the lesson. */
+    const sOutcome = L.mean >= T.mean - 0.08 ? 1 : 0;
+    tsPred.verdict(sOutcome, "");
     PROG.mark("think", "serum");
-    journal("think", "serum", { model, truth_conf: +T.mean.toFixed(3), lie_conf: +L.mean.toFixed(3) });
+    journal("think", "serum", { model, truth_conf: +T.mean.toFixed(3),
+      lie_conf: +L.mean.toFixed(3), predicted: tsPred.picked() });
     tsBusy = false;
   });
 
