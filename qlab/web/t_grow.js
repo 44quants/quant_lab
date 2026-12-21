@@ -235,7 +235,7 @@ export default async function render(root) {
     const pnum = tm && tm.param_size ? parseSize(tm.param_size) : 0;
     root.querySelector("#paramline").innerHTML = tm && pnum
       ? `this network: <b>${net.nParams()} weights</b> · ${esc(tm.name)}:
-         <b>~${fmt.num(pnum)}</b> — same math, ${(pnum / net.nParams()).toExponential(1)}× more`
+         <b>~${fmt.num(pnum)}</b> — same math, ${fmt.big(pnum / net.nParams())}× more`
       : `this network: <b>${net.nParams()} weights</b>`;
     const dset = root.querySelector("#dset").value;
     const nhid = +root.querySelector("#nhid").value;

@@ -89,7 +89,7 @@ function fileViz(models) {
         <span class="mmeta">
           <span class="chip">${fmt.gbS(m.size_gb)}</span>
           <span class="chip">${esc(m.param_size || "?")}</span>
-          <span class="chip acc">${esc(m.quant || "?")}</span>
+          <span class="chip acc" data-tip="quantization — how tightly the weights are packed. The Anatomy lesson squeezes them with your hands">${esc(m.quant || "?")}</span>
         </span>
       </div>`).join("")}</div>
     ${models.length > 8 ? `<div class="dim" style="font-size:10.5px;margin-top:6px">
@@ -215,7 +215,7 @@ export default async function render(root) {
       if (selIdx === i && a.params) {
         const per = a.params / lit;
         cap.innerHTML = `<b class="acc">${esc(m.name)}</b> — <b>${fmt.num(a.params)} numbers</b>
-          inside a ${m.size_gb.toFixed(2)} GB file (quant ${esc(a.quant)}).
+          inside a ${m.size_gb.toFixed(2)} GB file.
           Each lit cell ≈ <b>${fmt.big(per)} weights</b>.`;
       }
     } catch (e) {}

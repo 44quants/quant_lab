@@ -44,10 +44,11 @@ export default async function render(root) {
           <h3><span class="exp-tag sim">PUZZLE</span> build a logic gate</h3>
           <div class="exp-hint">Use only <b>x₁, x₂</b> (set w₃ ≈ 0). With inputs
             as 0/1, make the neuron fire <b>only when both inputs are on</b> —
-            that's an AND gate. w₁=w₂=1, b=−1.5 is one answer.</div>
+            that's an AND gate. Your knobs start as an OR — figure out
+            what must change, and why.</div>
           <div class="btn-row">
             <button id="gate-check" class="primary">check my gate</button>
-            <button class="mini" data-preset="1,1,-1.5">hint: AND</button>
+            <button class="mini" data-preset="1,1,-1.5" data-tip="sets the answer directly — the puzzle is more fun if you don't">show me: AND</button>
             <button class="mini" data-preset="1,1,-0.5">OR</button>
             <button class="mini" data-preset="-2,0,1">NOT x₁</button>
           </div>
@@ -84,7 +85,7 @@ export default async function render(root) {
   </div></div>`;
 
   /* ---------------- state ---------------- */
-  const S = { x: [0.5, 1, 0], w: [1, 1, 0], b: -1.5, fn: "sigmoid" };
+  const S = { x: [0.5, 1, 0], w: [1, 1, 0], b: -0.5, fn: "sigmoid" };
   const svg = root.querySelector("#nsvg");
   const NS = "http://www.w3.org/2000/svg";
   const el = (t, a) => { const e = document.createElementNS(NS, t);

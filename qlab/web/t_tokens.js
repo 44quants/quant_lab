@@ -93,7 +93,7 @@ export default async function render(root) {
 
       <div class="card col-5 exp">
         <h3><span class="exp-tag sim">CARTOON</span> slice it yourself</h3>
-        <div class="exp-hint">A toy splitter — a cartoon of real BPE. Count the
+        <div class="exp-hint">A toy splitter — a cartoon of real BPE (byte-pair encoding, the algorithm real tokenizers use). Count the
           chunks vs characters.</div>
         <textarea id="tok-in" rows="3" style="width:100%"
           placeholder="type a sentence…">AI is not magic — it's tokens all the way down.</textarea>
