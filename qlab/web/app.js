@@ -889,7 +889,10 @@ function about() {
         these machines will ever feel like magic again. Everything runs
         on your own hardware; no account, no cloud, no leaving the
         building. A little cinema along the way, because Hollywood's
-        version needed correcting anyway.</div>
+        version needed correcting anyway.<br><br>
+        The lab itself practices what it preaches: dependency-free vanilla
+        JavaScript, no build step, no framework — view source and read every
+        line. The machine is yours; so is the lens.</div>
       <div class="ab-c">siblings: quant_fit&nbsp;(sizing) · quant_flow&nbsp;(agents) · quant_sieve&nbsp;(bench)</div>
     </div>`, [{ label: "back to the lab", cls: "primary" }]);
 }

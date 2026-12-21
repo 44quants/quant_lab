@@ -41,6 +41,8 @@ export default async function render(root) {
         <div class="card exp" id="pscard">
           <h3><span class="exp-tag real">REAL</span> resident now</h3>
           <div id="pslist"><div class="dim" style="font-size:11px">reading /api/ps…</div></div>
+          <div class="dim mono" style="font-size:10.5px;margin-top:8px">same view in a terminal:
+            <b>ollama ps</b> — this lab is a lens on your machine, not a walled garden.</div>
         </div>
       </div>
 
@@ -255,7 +257,9 @@ export default async function render(root) {
     if (what === "load") {
       const ok = await confirmDlg(`Load ${name}?`,
         `This copies <b>${esc(name)}</b>'s weights from disk into GPU memory for
-         real — may take a few seconds (gigabytes on the move).`, "load it");
+         real — may take a few seconds (gigabytes on the move). If VRAM is full
+         and something big must be evicted first, it can take half a minute —
+         the button isn't stuck, the house is being rearranged.`, "load it");
       if (!ok) return;
       btn.disabled = true; btn.textContent = "loading…";
       try {

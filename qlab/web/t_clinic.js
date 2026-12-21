@@ -294,6 +294,19 @@ export default async function render(root) {
       seat nobody writes songs about: the operator's — staring at falling glyphs,
       reading meaning where everyone else sees noise. <i>"I don't even see the
       code anymore."</i> That chair is yours now. Welcome, operator.</p>
+      <div class="grad-term">
+        <div class="grad-term-h">the operator's terminal — everything you did here, in your own shell</div>
+        <div class="grad-term-row"><span class="grad-term-cmd">ollama ps</span>
+          <span class="grad-term-w">what's resident in VRAM right now — the Hardware lesson, one line</span></div>
+        <div class="grad-term-row"><span class="grad-term-cmd">ollama run smollm2:135m</span>
+          <span class="grad-term-w">chat with your small friend — no browser, the transcript trick invisible but present</span></div>
+        <div class="grad-term-row"><span class="grad-term-cmd">curl localhost:11434/api/generate -d '{"model":"smollm2:135m","prompt":"hi"}'</span>
+          <span class="grad-term-w">the raw API — every tool you'll ever use is this, dressed up</span></div>
+        <div class="grad-term-row"><span class="grad-term-cmd">qlab ps · qlab measurements</span>
+          <span class="grad-term-w">this lab's own terminal face — the bench leaves the browser entirely</span></div>
+        <div class="dim" style="font-size:10.5px;margin-top:7px">nothing here was ever magic or locked in:
+          the browser was a lens, the machine was yours the whole time.</div>
+      </div>
     </div>`;
     PROG.mark("clinic", "cured");
     journal("clinic", "graduated", { cases: CASES.length, wrong_picks: state.fails });

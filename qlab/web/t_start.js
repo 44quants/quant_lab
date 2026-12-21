@@ -27,6 +27,7 @@ function pathMap() {
   /* you-are-here: first unit in path order not fully done, warm-ups complete */
   const cur = UNITS.find(u => !states[u.id].done && !states[u.id].locked)
            || UNITS.find(u => !states[u.id].done);
+  const allDone = UNITS.every(u => states[u.id].done);
   const lanes = Object.entries(TRACKS).map(([tk, t]) => {
     const units = UNITS.filter(u => u.track === tk);
     const nodes = units.map((u, i) => {
@@ -63,7 +64,8 @@ function pathMap() {
   return `<div class="pmap" id="pmap">
     <div class="pmap-head">
       <h2>your path</h2>
-      ${anyProgress && cur ? `<a class="pmap-cont" href="#/${cur.id}">continue: ${esc(cur.title)} →</a>` : ""}
+      ${allDone ? `<span class="pmap-cont pmap-all-done" data-tip="every quest on every lane — the whole path is yours">path complete — welcome, operator ⬡</span>`
+        : anyProgress && cur ? `<a class="pmap-cont" href="#/${cur.id}">continue: ${esc(cur.title)} →</a>` : ""}
       ${!anyProgress ? `<span class="dim" style="font-size:11px">begin at Start — everything else unlocks naturally. You can peek anywhere; the order is a suggestion, not a wall.</span>` : ""}
     </div>
     ${lanes}
