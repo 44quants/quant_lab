@@ -26,6 +26,13 @@ export const TRACKS = {
     audience: "builders — finish Unmagic first",
     blurb: "Why the first word takes long, what concurrent users cost, and how huge models run small.",
   },
+  capstone: {
+    title: "Capstone — prove you can think like an engineer",
+    short: "capstone",
+    color: "var(--green)",
+    audience: "finish all three lanes first",
+    blurb: "Six sick deployments. You are the doctor. No new material — just integration.",
+  },
 };
 
 /* unit fields:
@@ -734,6 +741,21 @@ export const UNITS = [
             "replay": "the race"
       }
 ],
+  },
+  {
+    id: "clinic", track: "capstone", title: "Clinic",
+    tagline: "six sick deployments — you are the doctor",
+    needs: ["truth", "shape", "scale"],
+    canDo: [
+      "diagnose a forgetting bot as a desk problem, not a brain problem",
+      "tell a serialization queue from a saturated GPU",
+      "tell sycophancy, hallucination, quantization blur, and prefill apart — by vitals",
+    ],
+    minutes: 30,
+    quests: {
+      diagnosed: "correctly diagnose your first patient",
+      cured: "cure all six patients",
+    },
   },
 ];
 

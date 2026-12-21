@@ -615,6 +615,7 @@ const ROUTES = {
   truth:    () => import("./t_truth.js"),
   shape:    () => import("./t_shape.js"),
   scale:    () => import("./t_scale.js"),
+  clinic:   () => import("./t_clinic.js"),
 };
 
 let currentCleanup = null;
