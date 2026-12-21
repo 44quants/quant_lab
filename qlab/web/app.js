@@ -198,7 +198,7 @@ export const PROG = {
     _progWrite(p);
     paintNav();
     paintQuests(tab);
-    if (!silent) toast(`quest done — ${QUEST_TEXT[tab]?.[q] || q}`);
+    if (!silent) toast(`✦ quest done — ${QUEST_TEXT[tab]?.[q] || q}`, "achv");
     if (allDone()) setTimeout(() => celebrate(), 600);
   },
   tabDone: (tab) => (QUESTS[tab] || []).filter(q => PROG.has(tab, q)),
@@ -214,10 +214,15 @@ function celebrate() {
   if (celebrated) return;
   celebrated = true;
   dlg("You unmagicked it ✦",
-    `<p>You ran the whole path — from "it's a magic brain in a box" to
+    `<div class="finale-perf"></div>
+     <p class="finale-line">You ran the whole path — from "it's a magic brain in a box" to
      "it's a file of numbers run through matrix multiplication on my GPU".</p>
-     <p>That's the whole secret. The rest is scale.</p>`,
-    [{ label: "stay curious", cls: "primary" }]);
+     <p>That's the whole secret. The rest is scale.</p>
+     <p class="dim" style="font-size:11.5px">Hollywood promised conscious machines.
+     You got the truth instead — arithmetic, arranged carefully. It was always
+     better than the movie.</p>
+     <div class="finale-perf"></div>`,
+    [{ label: "roll credits", cls: "primary" }]);
 }
 
 export function paintQuests(tab) {
@@ -745,12 +750,14 @@ function about() {
         it's a file of numbers, run through matrix multiplication,
         inside a program called ollama, on your GPU. This lab proves it,
         one experiment at a time.<br><br>
-        A full course: three lanes from <i>zero knowledge</i> to
+        A full course: four lanes from <i>zero knowledge</i> to
         <i>reading sick deployments like an engineer</i>. Predict before
-        every experiment, prove every level in the checks, cure all six
-        patients in the clinic — and nothing about these machines will
-        ever feel like magic again. Everything runs on your own hardware;
-        no account, no cloud, no leaving the building.</div>
+        every experiment, prove every level in the checks, break a bot's
+        rules, cure all six patients in the clinic — and nothing about
+        these machines will ever feel like magic again. Everything runs
+        on your own hardware; no account, no cloud, no leaving the
+        building. A little cinema along the way, because Hollywood's
+        version needed correcting anyway.</div>
       <div class="ab-c">siblings: quant_fit&nbsp;(sizing) · quant_flow&nbsp;(agents) · quant_sieve&nbsp;(bench)</div>
     </div>`, [{ label: "back to the lab", cls: "primary" }]);
 }

@@ -2,7 +2,7 @@
 
 QuantLab is an interactive course that teaches how neural networks,
 ollama and local models really work. Motto: "Unmagic AI" — students
-progress through 13 lessons (49 quests) in 4 tracks, from total beginner
+progress through 14 lessons (53 quests) in 4 tracks, from total beginner
 (can know nothing upfront — kid-readable) to expert (diagnosing sick
 deployments in the capstone clinic), with real experiments on the local
 ollama instance.
@@ -181,6 +181,43 @@ wrapper thin; the fix was a curriculum layer, now live:
   X — do you remember why?" Currently: generate←letters, think←desk,
   scale←measure. When a new unit depends on a measurable earlier
   artifact, add one entry — it's the spacing effect, almost free.
+  Currently also: inject←judge (reward hacking → who holds the line?).
+- **The reel** — `reel(movie, year, html)` renders the cinema seasoning:
+  film-strip perforations, marquee gold, ALWAYS visible (unlike deeper()
+  — this is the entertainment, not the math). Structure per entry: what
+  the movie imagined, `<span class="reel-right">Got right:</span>` /
+  `<span class="reel-wrong">Got wrong:</span>`, how it really works.
+  RULE: natural fits only, max one per unit — the wrongness must be the
+  lesson, never a forced name-drop. Currently: Matrix@start (skill=file),
+  Her@chat (no continuous self), Tron@neuron (no little people),
+  WarGames@grow (self-play training), Transformers@anatomy (name
+  collision), Terminator@think (awakening vs scratchpad),
+  ExMachina@truth (sycophancy weaponized), Chappie@shape (raised not
+  written), WarGames@inject (the 1983 prompt injection). Units without a
+  natural fit get none — that's the discipline.
+- **Inject unit conventions** — attack detection is marker-based
+  (`spillCheck` codeword regex for extraction, embedded marker strings
+  for override); freeform attacks are unverified play by design. The
+  patch experiment's quest fires on ATTEMPT, not outcome — the lesson
+  is that defense fails; if it holds once, the honest verdict is
+  "nobody wins this bet" (same neither-wins semantics as the letter
+  trick's lucky guess).
+
+Candidate topics evaluated for future units (the dependency DAG absorbs
+them without renumbering):
+- **Embeddings / semantic search** — the tokens teaser explicitly
+  promises it ("meanings arrange like a map"). Strong fit for depth or
+  a new lane. BLOCKER to design around: this ollama build lacks
+  /api/embeddings — the unit needs a client-side CARTOON vector table
+  or a different backend source; honest tagging required.
+- **Vision / multimodal** — Terminator's HUD made mundane (detection,
+  OCR). Needs a vision model pulled (llava/qwen-vl); heavier but real.
+- **Agents / tool-use** — models acting on the world; needs careful
+  sandbox thinking before students drive real actions.
+- **Evals** — measuring truth; fits systems lane, dry but builder-core.
+- **Fine-tuning practice (LoRA)** — continues shape; needs a training
+  story that's playable without burning GPU-hours.
+
 - **Load budget** — one big idea per unit; ~3 experiments is the
   practical ceiling (think/truth split was the first enforcement).
   The idea-test is the real constraint, not the count: Generate
