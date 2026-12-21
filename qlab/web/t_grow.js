@@ -1,7 +1,7 @@
 /* Tab 4 — Grow: train a real neural network in the browser.
    THE demystifier: backprop is just "measure error, nudge every weight a
    tiny bit the right way, repeat". */
-import { QL, esc, h, fmt, labHead, synthesis, PROG, toast, cleanup } from "./app.js";
+import { QL, esc, h, fmt, labHead, synthesis, PROG, toast, cleanup, deeper } from "./app.js";
 import { MLP, DATASETS, makeData } from "./nn.js";
 
 /* "134.52M" / "1B" / "56.4B" → number of parameters */
@@ -88,6 +88,28 @@ export default async function render(root) {
           <p>LLMs do the identical dance, just bigger: predict the next token,
           measure how wrong, nudge <b>billions</b> of weights, for weeks, on
           thousands of GPUs. That's the whole magic trick — stamina.</p>
+          ${deeper("how the blame is shared — the chain rule, honestly", `
+            <p>Every weight asks: <i>"how much did **I** contribute to the error,
+            and which way should I move to shrink it?"</i> The answer is a
+            derivative — and the trick that makes it computable is the chain rule
+            from calculus, applied backward through the layers.</p>
+            <p>Picture blame flowing backwards like water through pipes. The loss
+            at the end says "you were too high by this much." The last layer asks:
+            which of my inputs pushed me up? Each weight there gets blame
+            proportional to <b>its input × how much the output cared</b>. Then the
+            blame passes one layer down: each neuron below inherits blame
+            proportional to the weights connecting it upward — and the question
+            repeats. One backward sweep, and every weight in the network knows its
+            share. That's backpropagation: nothing mystical, just the chain rule
+            <span class="mono" style="font-size:11px">∂L/∂w = ∂L/∂out · ∂out/∂h · ∂h/∂w</span>
+            applied layer by layer.</p>
+            <p>The step size is the <b>learning rate</b> — too big and training
+            oscillates off the walls (watch the loss spike when you crank it);
+            too small and you wait forever. Real training uses a few extras on
+            top: momentum (keep rolling in directions that keep working),
+            Adam (per-weight adaptive rates), and batches for noise. But the
+            skeleton is exactly what you watched: forward, measure, blame
+            backwards, nudge.</p>`)}
         </div>
         <div class="card exp">
           <h3><span class="exp-tag sim">PUZZLE</span> the XOR wall</h3>

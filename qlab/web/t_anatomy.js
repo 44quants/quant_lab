@@ -1,5 +1,5 @@
 /* Tab 5 — Anatomy: inside a real transformer, quantization, KV cache. */
-import { QL, esc, h, fmt, labHead, synthesis, modelPick, PROG, getArch, get,
+import { QL, esc, h, fmt, labHead, synthesis, modelPick, PROG, getArch, get, deeper,
          ollamaGuard, toast } from "./app.js";
 
 const QUANTS = [
@@ -31,7 +31,7 @@ export default async function render(root) {
     ${labHead("anatomy", "Anatomy of a model",
       `Enough metaphors — here is the actual shape of the file on your disk:
        a lookup table, a stack of identical transformer blocks, and a big
-       softmax at the end. These are <b>your models' real numbers</b>.`)}
+       softmax at the end. These are <b>your model's real numbers</b> — measured, not metaphorical.`)}
 
     ${models.length ? "" : `<div class="card">${ollamaGuard()}</div>`}
 
@@ -41,6 +41,25 @@ export default async function render(root) {
         <div class="ctl-row"><label>model</label>${modelPick("a-model")}</div>
         <svg class="lab-svg an-svg" id="asvg" viewBox="0 0 640 300"></svg>
         <div id="an-detail"></div>
+        ${deeper("attention, one level down — what the heads actually compute", `
+          <p>Each position carries a vector. Attention lets positions <i>look at
+          each other</i> — three learned projections give every position three
+          roles: a <b>query</b> (what am I looking for?), a <b>key</b> (what do I
+          advertise?), a <b>value</b> (what do I hand over if picked?).</p>
+          <p>The score of position <i>j</i> for position <i>i</i> is a dot product
+          <span class="mono" style="font-size:11px">qᵢ·kⱼ / √d</span> — high when
+          what i seeks matches what j advertises. Softmax over those scores gives
+          weights summing to 1, and position i receives the weighted sum of the
+          <b>values</b>: a soft, differentiable lookup. "Soft" because it's a
+          blend, not a choice — which is exactly why gradients can flow through
+          it during training.</p>
+          <p>Multi-head just means several of these in parallel with different
+          projections — one head may track subject→verb, another matching
+          brackets, another recency. Then the feed-forward network transforms
+          whatever attention gathered, position by position. The whole trick,
+          repeated 30-80 times: <b>gather, then transform</b>. Everything the
+          model knows lives in the projection weights — the same multiply-add
+          arithmetic from the Neuron lesson, arranged very carefully.</p>`)}
       </div>
 
       <div class="col-4" style="display:flex;flex-direction:column;gap:12px">
