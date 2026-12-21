@@ -62,6 +62,13 @@ nav a .nav-q {
 nav a .nav-q.some { background: var(--accent2); border-color: var(--accent2); opacity: .55; }
 nav a .nav-q.done { background: var(--green); border-color: var(--green);
   box-shadow: 0 0 6px rgba(74,222,128,.7); }
+/* track transitions in the nav strip — colored tick marks a new track's first unit */
+nav a[data-trackstart]::before {
+  content: ""; display: inline-block; width: 5px; height: 5px; border-radius: 50%;
+  background: var(--trackc, var(--dim)); margin-right: 5px; vertical-align: 2px;
+  box-shadow: 0 0 5px var(--trackc, transparent);
+}
+nav a[data-trackstart] { margin-left: 6px; }
 .nav-right { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--dim); flex-shrink: 0; padding: 0 10px; }
 .nav-right.ok::before { content: "● "; color: var(--green); }
 .nav-right.down::before { content: "● "; color: var(--red); }

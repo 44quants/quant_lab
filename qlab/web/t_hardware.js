@@ -6,7 +6,7 @@ import { QL, esc, h, get, post, fmt, labHead, nextUp, modelPick, PROG, toast,
 
 export default async function render(root) {
   root.innerHTML = `<div class="lab"><div class="lab-inner">
-    ${labHead("hardware", "level 7 · the machine underneath", "Where models live",
+    ${labHead("hardware", "Where models live",
       `All those weights need physical memory. Small models fit in RAM; big ones
        want GPU VRAM — because GPUs chew through the matrix math thousands of
        lanes wide. Nothing here is a simulation: the buttons below operate on
@@ -15,7 +15,11 @@ export default async function render(root) {
     <div class="lab-grid">
       <div class="card col-8 exp">
         <h3><span class="exp-tag real">REAL</span> your machine</h3>
+        <div class="exp-hint">This is your actual hardware, read live. <b>Click each part</b>
+          — every piece has one job in the life of a model.</div>
         <svg class="lab-svg hw-svg" id="hwsvg" viewBox="0 0 640 330"></svg>
+        <div class="learn" id="hw-part" style="margin-top:4px;min-height:34px;font-size:12px">
+          <span class="dim">click the GPU, RAM, disk or CPU frames ↑</span></div>
       </div>
       <div class="col-4" style="display:flex;flex-direction:column;gap:12px">
         <div class="card learn">
@@ -91,7 +95,6 @@ export default async function render(root) {
         .textContent = "hardware probe failed";
       return;
     }
-    PROG.mark("hardware", "mapped", true);
     let y = 8;
     /* GPUs */
     const gpuW = Math.min(300, (620 - 16) / Math.max(1, hw.gpus.length));
@@ -100,7 +103,7 @@ export default async function render(root) {
       const frac = g.vram_gb ? g.used_gb / g.vram_gb : 0;
       const runner = (hw.runner_vram || {})[String(g.index)] ??
                      (hw.runner_vram || {})[g.index] ?? 0;
-      const gEl = el("g", {});
+      const gEl = el("g", { "data-part": "gpu", style: "cursor:pointer" });
       gEl.appendChild(el("rect", { x, y, width: gpuW, height: 118, rx: 8, class: "dev-frame" }));
       const t = el("text", { x: x + 12, y: y + 20, class: "svg-title" });
       t.textContent = `GPU ${g.index} · ${g.name}`; gEl.appendChild(t);
@@ -128,7 +131,7 @@ export default async function render(root) {
     y = 140;
     /* RAM bar */
     const ramF = hw.ram_total_gb ? hw.ram_used_gb / hw.ram_total_gb : 0;
-    svg.appendChild(el("rect", { x: 10, y, width: 620, height: 58, rx: 8, class: "dev-frame" }));
+    svg.appendChild(el("rect", { x: 10, y, width: 620, height: 58, rx: 8, class: "dev-frame", "data-part": "ram", style: "cursor:pointer" }));
     const rt1 = el("text", { x: 22, y: y + 20, class: "svg-title" });
     rt1.textContent = `SYSTEM RAM — ${hw.cpu_name || "cpu"}`; svg.appendChild(rt1);
     svg.appendChild(el("rect", { x: 22, y: y + 30, width: 596, height: 14, rx: 4, class: "bar-track" }));
@@ -139,14 +142,14 @@ export default async function render(root) {
     svg.appendChild(rt2);
     y = 214;
     /* disk + cpu */
-    svg.appendChild(el("rect", { x: 10, y, width: 302, height: 62, rx: 8, class: "dev-frame" }));
+    svg.appendChild(el("rect", { x: 10, y, width: 302, height: 62, rx: 8, class: "dev-frame", "data-part": "disk", style: "cursor:pointer" }));
     const dt = el("text", { x: 22, y: y + 20, class: "svg-title" });
     dt.textContent = "MODEL DISK"; svg.appendChild(dt);
     const dt2 = el("text", { x: 22, y: y + 42, class: "svg-label" });
     dt2.textContent = hw.disk_total_gb
       ? `${hw.disk_free_gb.toFixed(0)} GiB free of ${hw.disk_total_gb.toFixed(0)}`
       : "unknown"; svg.appendChild(dt2);
-    svg.appendChild(el("rect", { x: 322, y, width: 308, height: 62, rx: 8, class: "dev-frame" }));
+    svg.appendChild(el("rect", { x: 322, y, width: 308, height: 62, rx: 8, class: "dev-frame", "data-part": "cpu", style: "cursor:pointer" }));
     const ct = el("text", { x: 334, y: y + 20, class: "svg-title" });
     ct.textContent = "CPU"; svg.appendChild(ct);
     const ct2 = el("text", { x: 334, y: y + 42, class: "svg-label" });
@@ -162,7 +165,47 @@ export default async function render(root) {
     const cap = el("text", { x: 10, y: y + 22, class: "svg-cap" });
     cap.textContent = "nvidia-smi + /proc — refreshed on each load/unload";
     svg.appendChild(cap);
+    /* transparent click overlays, painted last so they sit on top —
+       text children would otherwise swallow the clicks */
+    hw.gpus.forEach((g, i) => {
+      const x = 10 + i * (gpuW + 8);
+      svg.appendChild(el("rect", { x, y: 8, width: gpuW, height: 118,
+        fill: "transparent", "data-part": "gpu", style: "cursor:pointer" }));
+    });
+    svg.appendChild(el("rect", { x: 10, y: 140, width: 620, height: 58,
+      fill: "transparent", "data-part": "ram", style: "cursor:pointer" }));
+    svg.appendChild(el("rect", { x: 10, y: 214, width: 302, height: 62,
+      fill: "transparent", "data-part": "disk", style: "cursor:pointer" }));
+    svg.appendChild(el("rect", { x: 322, y: 214, width: 308, height: 62,
+      fill: "transparent", "data-part": "cpu", style: "cursor:pointer" }));
   }
+
+  /* ---------------- part-by-part inspection (earns "mapped") ---------------- */
+  const PART_INFO = {
+    gpu: `<b>GPU — the muscle.</b> Thousands of small lanes doing the same
+      multiply-add at the same time. Models <i>want</i> to live in its VRAM:
+      the weights get copied here, and every token you ever saw was born in
+      these lanes. Watch the green bar jump when you load one below.`,
+    ram: `<b>RAM — the waiting room.</b> Weights pass through here on their way
+      from disk to GPU. No GPU at all? The model can live here entirely —
+      same math, an order of magnitude slower.`,
+    disk: `<b>Model disk — the warehouse.</b> Model files sleep here, inert.
+      "Loading" means copying gigabytes from here toward the GPU — that's why
+      it takes seconds, and why the file size you saw in Anatomy matters.`,
+    cpu: `<b>CPU — the manager.</b> Runs ollama itself, moves the data, and in
+      a pinch can even do the model's math — but one lane at a time, where the
+      GPU does thousands. Fine for small models, painful for big ones.`,
+  };
+  const seen = new Set();
+  svg.addEventListener("click", (e) => {
+    const t = e.target.closest("[data-part]");
+    if (!t) return;
+    const part = t.getAttribute("data-part");
+    const out = root.querySelector("#hw-part");
+    if (out) out.innerHTML = PART_INFO[part] || "";
+    seen.add(part);
+    if (seen.size >= 2) PROG.mark("hardware", "mapped");
+  });
 
   /* ---------------- ps + table ---------------- */
   const pslist = root.querySelector("#pslist");

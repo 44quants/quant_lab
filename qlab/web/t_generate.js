@@ -7,7 +7,7 @@ import { QL, esc, h, post, apiStream, fmt, labHead, nextUp, modelPick,
 export default async function render(root) {
   const models = QL.models;
   root.innerHTML = `<div class="lab"><div class="lab-inner">
-    ${labHead("generate", "level 6 · the loop", "How text is born",
+    ${labHead("generate", "How text is born",
       `A model outputs exactly <b>one token per pass</b>. "Writing a sentence"
        means running the entire machine over and over, each time feeding the
        growing text back in. Watch it happen — every word, one dice-roll at

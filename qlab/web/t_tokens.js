@@ -38,7 +38,7 @@ export default async function render(root) {
     catch (e) {}
   }
   root.innerHTML = `<div class="lab"><div class="lab-inner">
-    ${labHead("tokens", "level 1 · the alphabet of machines", "Tokens",
+    ${labHead("tokens", "Tokens",
       `Models can't read. Text is first chopped into <b>tokens</b> — chunks a few
        letters long — and each chunk is just an <b>id number</b>. Everything the
        model does, it does to numbers.`)}

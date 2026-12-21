@@ -29,7 +29,7 @@ function fileViz(models) {
 export default async function render(root) {
   const models = QL.models;
   root.innerHTML = `<div class="lab"><div class="lab-inner">
-    ${labHead("start", "level 0 · you just installed ollama", "AI, unmagicked",
+    ${labHead("start", "AI, unmagicked",
       `AI isn't a mind and it isn't magic — it's a <b>computer program</b> plus a
        very large <b>file of numbers</b>. ChatGPT is that too; it just runs in
        someone's datacenter. Yours runs <i>here</i>. Eleven levels, left to
@@ -167,7 +167,6 @@ export default async function render(root) {
         `<span>answered by <b>${esc(model)}</b> on this machine — zero internet</span>`;
       msgs.push({ role: "assistant", content: r.reply });
       PROG.mark("start", "chat");
-      if (r.metrics) PROG.mark("start", "met");
       journal("start", "chat", { model, q: text.slice(0, 80),
         tok_s: r.metrics?.tok_per_s });
     } catch (e) {

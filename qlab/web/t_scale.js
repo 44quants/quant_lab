@@ -44,7 +44,7 @@ export default async function render(root) {
   } catch (e) {}
 
   root.innerHTML = `<div class="lab"><div class="lab-inner">
-    ${labHead("scale", "level 10 · the systems view", "The speed of thought",
+    ${labHead("scale", "The speed of thought",
       `Why does a long document take forever to <i>start</i> answering, then
        stream steadily? Why do API providers charge less for input tokens than
        output? And how can a 56-billion-parameter model run on a gaming PC?

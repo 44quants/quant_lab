@@ -14,7 +14,7 @@ function parseSize(s) {
 
 export default async function render(root) {
   root.innerHTML = `<div class="lab"><div class="lab-inner">
-    ${labHead("grow", "level 4 · where the magic dies", "Grow a neural network",
+    ${labHead("grow", "Grow a neural network",
       `Nobody writes the weights inside a model — they are <b>grown by
        training</b>. Here is the entire recipe, no shortcuts: measure the error,
        nudge every weight a tiny bit to reduce it, repeat. That is all

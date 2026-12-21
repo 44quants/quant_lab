@@ -176,33 +176,9 @@ export const confirmDlg = (title, body, go = "do it") =>
 
 /* ---------------- progress (quests) ---------------- */
 
-export const QUESTS = {
-  start:    ["peek", "chat", "met"],
-  tokens:   ["sliced", "guessed", "realids", "letters"],
-  chat:     ["script", "persona", "desk"],
-  neuron:   ["played", "gate", "lit"],
-  grow:     ["trained", "xor_fail", "xor_win"],
-  anatomy:  ["toured", "quantized", "kvd"],
-  generate: ["streamed", "seeded", "cooked", "fooled"],
-  hardware: ["mapped", "loaded", "measured"],
-  think:    ["dueled", "native", "serum", "sycophant"],
-  shape:    ["rawbase", "judged", "copied"],
-  scale:    ["twospeeds", "carpool", "experts"],
-};
+import { UNITS, UNIT, TRACKS, QUESTS, QUEST_TEXT, trackPos, unlockedBy, needsMet } from "./curr.js";
 
-export const QUEST_TEXT = {
-  start:    { peek: "look inside a model file", chat: "chat with a local model", met: "see the speedometer" },
-  tokens:   { sliced: "slice text into tokens", guessed: "watch the model guess", realids: "see real token ids", letters: "catch it blind on letters" },
-  chat:     { script: "watch the transcript re-send", persona: "write a hidden first line", desk: "push something off the desk" },
-  neuron:   { played: "tune a neuron's weights", gate: "build an AND gate", lit: "make it fire" },
-  grow:     { trained: "train a network", xor_fail: "watch a tiny net fail", xor_win: "grow it until it wins" },
-  anatomy:  { toured: "tour a real transformer", quantized: "shrink a weight", kvd: "size a KV cache" },
-  generate: { streamed: "watch tokens being born", seeded: "prove determinism", cooked: "crank the temperature", fooled: "watch it hallucinate" },
-  hardware: { mapped: "map your machine", loaded: "load a model for real", measured: "measure the VRAM cost" },
-  think:    { dueled: "race direct answer vs thinking out loud", native: "dissect a native thinking model", serum: "measure the confidence of a lie", sycophant: "catch it telling you what you want to hear" },
-  shape:    { rawbase: "meet the base model under the assistant", judged: "train a reward model with your own clicks", copied: "copy a teacher through text alone" },
-  scale:    { twospeeds: "measure prefill vs decode speed", carpool: "test what concurrent users cost", experts: "watch a token pick its experts" },
-};
+export { UNITS, UNIT, TRACKS, QUESTS, QUEST_TEXT, trackPos, unlockedBy, needsMet };
 
 const PROG_KEY = "qlab_progress_v1";
 
@@ -268,11 +244,16 @@ export function paintNav() {
 
 /* ---------------- shared widgets ---------------- */
 
-export function labHead(tab, level, title, sub) {
+export function labHead(tab, title, sub) {
   const quests = (QUESTS[tab] || []).map(q =>
     `<span class="quest" data-quest="${q}" data-tip="quest: ${esc(QUEST_TEXT[tab][q])}">${esc(QUEST_TEXT[tab][q])}</span>`).join("");
+  const pos = trackPos(tab);
+  const u = UNIT[tab];
+  const chip = pos && u
+    ? `<span class="lvl" style="color:${pos.track.color}">${esc(pos.track.short)} · lesson ${pos.n} of ${pos.of} · ~${u.minutes} min</span>`
+    : "";
   return `<div class="lab-head">
-    <div class="crumbs"><h1>${esc(title)}</h1><span class="lvl">${esc(level)}</span></div>
+    <div class="crumbs"><h1>${esc(title)}</h1>${chip}</div>
     <div class="lab-sub">${sub}</div>
     <div class="quests">${quests}</div>
   </div>`;
@@ -490,7 +471,27 @@ function about() {
     </div>`, [{ label: "back to the lab", cls: "primary" }]);
 }
 
+function buildNav() {
+  const nav = document.getElementById("topnav");
+  const prog = document.getElementById("nav-prog");
+  if (!nav || !prog) return;
+  let prevTrack = null;
+  for (const u of UNITS) {
+    const a = document.createElement("a");
+    a.href = `#/${u.id}`;
+    a.dataset.nav = u.id;
+    if (u.track !== prevTrack) {
+      a.dataset.trackstart = u.track;
+      a.style.setProperty("--trackc", TRACKS[u.track].color);
+    }
+    a.innerHTML = `${esc(u.title)}<span class="nav-q" data-q="${esc(u.id)}"></span>`;
+    nav.insertBefore(a, prog);
+    prevTrack = u.track;
+  }
+}
+
 async function boot() {
+  buildNav();
   // one-click login: /?token=<tok> → trade for the cookie, scrub the URL
   const tok = new URLSearchParams(location.search).get("token");
   if (tok) {

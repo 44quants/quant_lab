@@ -57,7 +57,7 @@ export default async function render(root) {
     (QL.models.find(x => x.name === b)?.size_gb || 9))[0] || null;
 
   root.innerHTML = `<div class="lab"><div class="lab-inner">
-    ${labHead("think", "level 8 · reasoning & truth", "Does it think?",
+    ${labHead("think", "Does it think?",
       `Ask it <b>347 × 29</b> and it answers in a blink — <i>wrong</i>. Let it
        think out loud and the same machine, same weights, gets it right.
        Meanwhile it will describe events that never happened with total

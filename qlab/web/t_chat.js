@@ -73,7 +73,7 @@ export default async function render(root) {
   if (QL.teach) { try { native = (await getArch(QL.teach)).ctx_native || 0; } catch (e) {} }
 
   root.innerHTML = `<div class="lab"><div class="lab-inner">
-    ${labHead("chat", "level 2 · the polite fiction", "Chat: the memory trick",
+    ${labHead("chat", "Chat: the memory trick",
       `Ask it twice and it remembers your name — so it must have a memory, right?
        Wrong. The model forgets <b>everything</b> the instant it stops typing.
        The "conversation" is a trick, and it's a beautiful one.`)}

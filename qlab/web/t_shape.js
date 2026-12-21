@@ -85,7 +85,7 @@ export default async function render(root) {
   const teacherDefault = models.find(m => /llama3/.test(m.name))?.name || big?.name || QL.teach;
 
   root.innerHTML = `<div class="lab"><div class="lab-inner">
-    ${labHead("shape", "level 9 · training, round two", "How models get manners",
+    ${labHead("shape", "How models get manners",
       `The model from the <b>Grow</b> recipe is a brilliant, unmannered text
        continuer. Between that and the polite assistant sits a second training
        — smaller, cheaper, and almost entirely about <i>taste</i>. It is also
