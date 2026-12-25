@@ -17,7 +17,7 @@ export default async function render(root) {
         <h3><span class="exp-tag real">REAL</span> your machine</h3>
         <div class="exp-hint">This is your actual hardware, read live. <b>Click each part</b>
           — every piece has one job in the life of a model.</div>
-        <svg class="lab-svg hw-svg" id="hwsvg" viewBox="0 0 640 330"></svg>
+        <div class="svg-scroll"><svg class="lab-svg hw-svg" id="hwsvg" viewBox="0 0 640 330"></svg></div>
         <div class="learn" id="hw-part" style="margin-top:4px;min-height:34px;font-size:13px">
           <span class="dim">click the GPU, RAM, disk or CPU frames ↑</span></div>
       </div>

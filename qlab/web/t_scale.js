@@ -111,7 +111,7 @@ export default async function render(root) {
             ${[64, 256, 1024, 4096].map((n, i) => `<span class="chip pick${i === 1 ? " acc" : ""}" tabindex="0" role="button" data-n="${n}">~${n}</span>`).join("")}
           </div>
           <button id="sp-go" class="primary" style="margin-left:auto">measure</button></div>
-        <svg class="speedchart" id="spchart" viewBox="0 0 640 252"></svg>
+        <div class="svg-scroll"><svg class="speedchart" id="spchart" viewBox="0 0 640 252"></svg></div>
         <div class="sp-legend">
           <span><i style="background:var(--accent)"></i>prefill — reading, parallel</span>
           <span><i style="background:var(--accent2)"></i>decode — writing, serial</span>
@@ -152,7 +152,7 @@ export default async function render(root) {
              ("experts"); a tiny <b>router</b> network reads each token and wakes
              only a few of them. Total brain: huge. Cost per token: small.
              Feed tokens through the router:`}</div>
-        <svg class="lab-svg moe-svg" id="moesvg" viewBox="0 0 560 250"></svg>
+        <div class="svg-scroll"><svg class="lab-svg moe-svg" id="moesvg" viewBox="0 0 560 250"></svg></div>
         <div class="btn-row">
           <button id="moe-feed" class="primary">▶ feed tokens</button>
           <span class="dim mono" id="moe-cap" style="font-size:11.5px;align-self:center"></span>

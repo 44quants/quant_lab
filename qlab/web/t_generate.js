@@ -15,7 +15,7 @@ export default async function render(root) {
 
     <div class="lab-grid">
       <div class="card col-12 exp">
-        <svg class="lab-svg loop-svg" id="loopsvg" viewBox="0 0 920 96"></svg>
+        <div class="svg-scroll"><svg class="lab-svg loop-svg" id="loopsvg" viewBox="0 0 920 96"></svg></div>
       </div>
 
       <div class="card col-7 exp">

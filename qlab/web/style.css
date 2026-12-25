@@ -997,3 +997,16 @@ td.num, th.num { text-align: right; font-family: var(--mono); white-space: nowra
 
 /* long model names must not push a picker out of its card */
 .card select { max-width: 100%; min-width: 0; }
+
+/* ---------------- phones: diagrams keep their size and scroll ---------------- */
+.svg-scroll { overflow-x: auto; scrollbar-width: thin; }
+.pt-legend { flex-wrap: wrap; }
+.pt-legend span:not(#gstats) { white-space: nowrap; }
+@media (max-width: 720px) {
+  .svg-scroll > svg { min-width: 540px; }
+  .svg-scroll > .loop-svg { min-width: 760px; }
+  .lvl { margin: 6px 0; display: inline-block; }
+  .ctl-row label { width: 96px !important; }        /* so a label starts its line, next to its control */
+  .pipe { gap: 18px; }
+  .pipe-stage + .pipe-stage::before { left: 50%; top: -19px; }
+}

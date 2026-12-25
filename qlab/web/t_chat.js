@@ -186,7 +186,7 @@ export default async function render(root) {
             <option value="450" selected>a lot (~450 tok)</option>
             <option value="1200">an avalanche (~1200 tok)</option>
           </select></div>
-        <svg class="lab-svg" id="desksvg" viewBox="0 0 560 104"></svg>
+        <div class="svg-scroll"><svg class="lab-svg" id="desksvg" viewBox="0 0 560 104"></svg></div>
         ${predictHTML("dk-pred",
           "the secret is planted, then buried — the desk is smaller than the pile. When you ask for the password back, what happens?",
           ["it remembers — the secret is in there somewhere",

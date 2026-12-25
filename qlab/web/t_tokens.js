@@ -47,7 +47,7 @@ export default async function render(root) {
     <div class="lab-grid">
       <div class="card col-7 learn">
         <h2>the pipeline</h2>
-        <svg class="lab-svg" viewBox="0 0 560 92" role="img">
+        <div class="svg-scroll"><svg class="lab-svg" viewBox="0 0 560 92" role="img">
           <defs><marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
             <path d="M0,0 L7,3.5 L0,7 z" fill="#5f6b80"/></marker></defs>
           <rect x="6" y="22" width="104" height="44" rx="8" class="nnode"/>
@@ -67,7 +67,7 @@ export default async function render(root) {
           <rect x="460" y="22" width="94" height="44" rx="8" class="nnode"/>
           <text x="507" y="41" text-anchor="middle" class="svg-big">"great"</text>
           <text x="507" y="56" text-anchor="middle" class="svg-cap">next token</text>
-        </svg>
+        </svg></div>
         <p>A token is usually <b>¾ of a word</b> in English — common words are one
         token, rare words split into pieces. The model's vocabulary is a fixed
         list${vocab ? ` — <b>${fmt.num(vocab)} entries</b> in ${esc(QL.teach || "your model")}` : ""} —

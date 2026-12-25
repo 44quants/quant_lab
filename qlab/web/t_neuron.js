@@ -23,7 +23,7 @@ export default async function render(root) {
         <h3><span class="exp-tag sim">TOY</span> be the computer</h3>
         <div class="exp-hint">Drag inputs <b>x</b> and knobs <b>w</b>/<b>b</b>.
           Output = f(x₁·w₁ + x₂·w₂ + x₃·w₃ + b).</div>
-        <svg class="lab-svg" id="nsvg" viewBox="0 0 560 250"></svg>
+        <div class="svg-scroll"><svg class="lab-svg" id="nsvg" viewBox="0 0 560 250"></svg></div>
         <div class="n-ctl" id="nctl"></div>
       </div>
 

@@ -39,7 +39,7 @@ export default async function render(root) {
       <div class="card col-8 exp">
         <h3><span class="exp-tag real">REAL</span> dissect a model</h3>
         <div class="ctl-row"><label>model</label>${modelPick("a-model")}</div>
-        <svg class="lab-svg an-svg" id="asvg" viewBox="0 0 640 300"></svg>
+        <div class="svg-scroll"><svg class="lab-svg an-svg" id="asvg" viewBox="0 0 640 300"></svg></div>
         <div id="an-detail"></div>
         ${deeper("attention, one level down — what the heads actually compute", `
           <p>Each position carries a vector. Attention lets positions <i>look at
