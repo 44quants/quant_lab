@@ -1,15 +1,19 @@
 """qlab — Unmagic AI. CLI for QuantLab."""
 from __future__ import annotations
 
+import subprocess
+import time
+
 import typer
 from rich.console import Console
+from rich.markup import escape
 from rich.table import Table
 
 from . import __version__
 from .config import Config, ensure_token, rotate_token
-from .hw import detect, ollama_server_env
+from .hw import detect
 from .ollama import OllamaClient, registry_name
-from .server import serve as _serve, State
+from .server import State, port_busy, serve as _serve
 
 app = typer.Typer(help="QuantLab — Unmagic AI", no_args_is_help=True)
 con = Console()
@@ -24,10 +28,52 @@ def _ollama() -> OllamaClient:
     return OllamaClient(_cfg().ollama_url)
 
 
+def _version(on: bool) -> None:
+    if on:
+        print(f"quantlab {__version__}")
+        raise typer.Exit()
+
+
+@app.callback()
+def _main(_: bool = typer.Option(False, "--version", callback=_version,
+                                 is_eager=True, help="show version and exit")) -> None:
+    pass
+
+
 @app.command()
-def serve():
+def serve(port: int = typer.Option(0, help="override config port (default 8402)"),
+          open_: bool = typer.Option(False, "--open", help="open the UI in a browser")):
     """Run the QuantLab daemon (UI + API on :8402)."""
-    _serve(_cfg())
+    cfg = _cfg()
+    if port:
+        cfg.port = port
+    if port_busy(cfg.port):
+        con.print(f"[red]port {cfg.port} is taken[/] — a daemon already running? "
+                  "try `systemctl --user status qlab`, or pick --port")
+        raise typer.Exit(1)
+    _serve(cfg, open_browser=open_)
+
+
+@app.command()
+def service(action: str = typer.Argument("show", help="show | install | uninstall")):
+    """The daemon as a systemd user unit — survives crashes and reboots."""
+    from . import service as svc
+    if action == "show":
+        print(svc.unit_text(), end="")
+    elif action == "install":
+        try:
+            p = svc.install()
+        except (OSError, subprocess.CalledProcessError) as e:
+            con.print(f"[red]systemd refused[/] — {escape(str(e))}")
+            raise typer.Exit(1)
+        con.print(f"[green]✓[/] {p} — enabled and started")
+        con.print("  one more step, or it stops when you log out:  "
+                  "[bold]loginctl enable-linger[/]")
+    elif action == "uninstall":
+        con.print("[green]✓[/] removed" if svc.uninstall() else "[dim]not installed[/]")
+    else:
+        con.print("[red]show, install or uninstall[/]")
+        raise typer.Exit(2)
 
 
 @app.command()
@@ -65,9 +111,9 @@ def models():
     try:
         tags = st.tags(max_age=0)
     except Exception as e:
-        con.print(f"[red]ollama unreachable: {e}")
+        con.print(f"[red]ollama unreachable:[/] {escape(str(e))}")
         raise typer.Exit(1)
-    ps = {p["name"] for p in st.ollama.ps()}
+    ps = {p.get("name") for p in st.ollama.ps()}
     t = Table(title="local models")
     for c in ("name", "size", "quant", "arch", "ctx", "loaded"):
         t.add_column(c)
@@ -94,7 +140,7 @@ def ps():
     try:
         rows = _ollama().ps()
     except Exception as e:
-        con.print(f"[red]ollama unreachable: {e}")
+        con.print(f"[red]ollama unreachable:[/] {escape(str(e))}")
         raise typer.Exit(1)
     t = Table(title="ollama ps")
     for c in ("name", "size", "vram", "ctx"):
@@ -123,7 +169,7 @@ def pull(name: str):
         cl.pull(name, prog)
         con.print("[green]done")
     except Exception as e:
-        con.print(f"[red]{e}")
+        con.print(f"[red]{escape(str(e))}")
         raise typer.Exit(1)
 
 
@@ -134,15 +180,17 @@ def load(name: str, ctx: int | None = typer.Option(None, "--ctx", "-c")):
         _ollama().load(name, num_ctx=ctx)
         con.print(f"[green]loaded {name}")
     except Exception as e:
-        con.print(f"[red]{e}")
+        con.print(f"[red]{escape(str(e))}")
         raise typer.Exit(1)
 
 
 @app.command()
 def unload(name: str):
     """Evict a model from VRAM."""
-    _ollama().unload(name)
-    con.print(f"unloaded {name}")
+    if not _ollama().unload(name):
+        con.print(f"[red]ollama refused to unload {escape(name)}")
+        raise typer.Exit(1)
+    con.print(f"[green]✓[/] unloaded {name}")
 
 
 @app.command()
@@ -152,11 +200,10 @@ def measurements():
     t = Table(title="measurements")
     for c in ("id", "when", "model", "ctx", "Δ vram"):
         t.add_column(c)
-    import time as _t
     for v in st.db.measurements():
         d = v["data"]
         t.add_row(str(v["id"]),
-                  _t.strftime("%m-%d %H:%M", _t.localtime(v["ts"])),
+                  time.strftime("%m-%d %H:%M", time.localtime(v["ts"])),
                   v["model"], str(v.get("ctx") or "?"),
                   f"{d.get('ps_vram_gb', '?')} GiB")
     con.print(t)

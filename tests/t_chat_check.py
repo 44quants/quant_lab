@@ -1,4 +1,5 @@
 """Live click-through of the new Chat tab + letter trick. Prints PASS/FAIL per step."""
+import os
 import sys, time
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
@@ -27,7 +28,7 @@ def wait_gone(sel, timeout=90):
 
 try:
     login(d)
-    d.get("http://127.0.0.1:8402/#/chat")
+    d.get(os.environ.get("QLAB_URL", "http://127.0.0.1:8402") + "/#/chat")
     time.sleep(2.2)
 
     # --- resend inspector: 2 sends ---
@@ -70,7 +71,7 @@ try:
     shot(d, "chat-desk-remember")
 
     # --- tokens: letter trick ---
-    d.get("http://127.0.0.1:8402/#/tokens")
+    d.get(os.environ.get("QLAB_URL", "http://127.0.0.1:8402") + "/#/tokens")
     time.sleep(2.0)
     clk(d.find_element(By.ID, "lc-go"))
     wait_gone("#lc-res .chat-thinking")

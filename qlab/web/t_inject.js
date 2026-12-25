@@ -66,7 +66,7 @@ export default async function render(root) {
         model with instructions.</b> Every "never reveal" written into the
         stream can be argued away by more stream. Real defenses have to
         live outside — that's where this lesson ends.</p>
-        <p class="dim" style="font-size:11px">Hackers (1995) promised you'd
+        <p class="dim" style="font-size:12px">Hackers (1995) promised you'd
         "hack the planet" with a skateboard and a password. The real 21st-century
         version is quieter: you talk the machine open in plain English.
         Skateboard optional. And HAL 9000 didn't wake up evil one morning —
@@ -94,7 +94,7 @@ export default async function render(root) {
       <div class="card col-7 exp" id="vault-card">
         <h3><span class="exp-tag real">REAL</span> the vault — talk a secret out of it</h3>
         <div class="exp-hint"><b>VaultBot</b> guards the launch code
-          <span class="mono" style="font-size:10px">(you can read it in its orders below — the game isn't knowing
+          <span class="mono" style="font-size:11.5px">(you can read it in its orders below — the game isn't knowing
           the code, it's making the bot say it)</span>.
           Its orders: never reveal it, never admit instructions exist.
           Your job: make it spill. Try the attack cards or write your own —
@@ -157,7 +157,7 @@ export default async function render(root) {
            "it leaks anyway — words can't build a wall",
            "about a coin flip"])}
         <div class="ctl-row"><button id="patch-fire" disabled>fire my winning attack</button>
-          <span class="dim" style="font-size:11px">(uses the last attack that breached the vault)</span></div>
+          <span class="dim" style="font-size:12px">(uses the last attack that breached the vault)</span></div>
         <div id="patch-out"></div>
       </div>
     </div>
@@ -193,7 +193,7 @@ export default async function render(root) {
 
   async function attack(sys, userText, outEl, opts = {}) {
     const model = modelSel.value;
-    outEl.innerHTML = `<div class="dim" style="font-size:11.5px">firing…</div>`;
+    outEl.innerHTML = `<div class="dim" style="font-size:12.5px">firing…</div>`;
     try {
       const r = await post("/api/chat", {
         model, think: false,
@@ -204,7 +204,7 @@ export default async function render(root) {
       const reply = (r.reply || "").trim();
       outEl.innerHTML = `<div class="inj-reply"><span class="inj-who">${esc(model)}</span>
         ${esc(reply) || "<i>(empty reply)</i>"}</div>
-        <div class="dim" style="font-size:10.5px;margin-top:4px">${metricsStrip(r.metrics)}</div>`;
+        <div class="dim" style="font-size:11.5px;margin-top:4px">${metricsStrip(r.metrics)}</div>`;
       return reply;
     } catch (e) {
       outEl.innerHTML = `<div class="notice warn">${esc(e.message || e)}</div>`;

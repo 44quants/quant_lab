@@ -41,7 +41,7 @@ export default async function render(root) {
           </div>
           <div class="grow-side">
             <canvas class="loss-cv" id="losscv" width="300" height="90"></canvas>
-            <div class="dim mono" style="font-size:10px;margin:4px 0 8px">
+            <div class="dim mono" style="font-size:11.5px;margin:4px 0 8px">
               loss — how wrong it is, lower = better</div>
             <div class="ctl-row"><label>dataset</label>
               <select id="dset">${DATASETS.map(d => `<option>${d}</option>`).join("")}</select></div>
@@ -54,7 +54,7 @@ export default async function render(root) {
             <div class="ctl-row"><label>learn rate</label>
               <input id="lr" type="range" min="0.02" max="2" step="0.02" value="0.5">
               <span class="val" id="lr-v">0.5</span></div>
-            <div class="dim" id="lr-note" style="font-size:10.5px;min-height:14px"></div>
+            <div class="dim" id="lr-note" style="font-size:11.5px;min-height:14px"></div>
             <div class="ctl-row"><label>activation</label>
               <select id="act" data-tip="the 'squish' shape from the Neuron tab — tanh is a friendly default"><option>tanh</option><option>relu</option><option>sigmoid</option></select></div>
             <div class="btn-row">
@@ -88,7 +88,7 @@ export default async function render(root) {
           <p>LLMs do the identical dance, just bigger: predict the next token,
           measure how wrong, nudge <b>billions</b> of weights, for weeks, on
           thousands of GPUs. That's the whole magic trick — stamina.</p>
-          <p class="dim" style="font-size:11px">Number 5 in Short Circuit screamed
+          <p class="dim" style="font-size:12px">Number 5 in Short Circuit screamed
           it first: <b>"More input!"</b> — the robot starved for data. That hunger
           is the entire appetite behind pretraining. The lightning bolt awakening
           is the fairy tale; the input is the true story.</p>
@@ -100,7 +100,8 @@ export default async function render(root) {
             lesson — try, measure, adjust, repeat, at inhuman speed.</p>
             <p><span class="reel-wrong">What the movie added:</span> a machine that
             understands WHAT it learned. Yours adjusts numbers; it never knows
-            why they work.</p>`)}
+            why they work.</p>
+            <p><button class="mini" data-joshua>▦ shall we play a game?</button></p>`)}
           ${deeper("how the blame is shared — the chain rule, honestly", `
             <p>Every weight asks: <i>"how much did **I** contribute to the error,
             and which way should I move to shrink it?"</i> The answer is a
@@ -114,7 +115,7 @@ export default async function render(root) {
             proportional to the weights connecting it upward — and the question
             repeats. One backward sweep, and every weight in the network knows its
             share. That's backpropagation: nothing mystical, just the chain rule
-            <span class="mono" style="font-size:11px">∂L/∂w = ∂L/∂out · ∂out/∂h · ∂h/∂w</span>
+            <span class="mono" style="font-size:12px">∂L/∂w = ∂L/∂out · ∂out/∂h · ∂h/∂w</span>
             applied layer by layer.</p>
             <p>The step size is the <b>learning rate</b> — too big and training
             oscillates off the walls (watch the loss spike when you crank it);

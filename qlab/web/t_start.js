@@ -2,6 +2,7 @@
 import { QL, esc, h, post, fmt, labHead, synthesis, modelPick, metricsStrip,
          PROG, ollamaGuard, journal, toast, getArch, UNITS, TRACKS, QUESTS, QUEST_TEXT,
          reel, cleanup } from "./app.js";
+import { rain, realWeights, num } from "./rain.js";
 
 const CELLS = 80;   // cells in the "file of numbers" strip
 
@@ -66,7 +67,7 @@ function pathMap() {
       <h2>your path</h2>
       ${allDone ? `<span class="pmap-cont pmap-all-done" data-tip="every quest on every lane — the whole path is yours">path complete — welcome, operator ⬡</span>`
         : anyProgress && cur ? `<a class="pmap-cont" href="#/${cur.id}">continue: ${esc(cur.title)} →</a>` : ""}
-      ${!anyProgress ? `<span class="dim" style="font-size:11px">begin at Start — everything else unlocks naturally. You can peek anywhere; the order is a suggestion, not a wall.</span>` : ""}
+      ${!anyProgress ? `<span class="dim" style="font-size:12px">begin at Start — everything else unlocks naturally. You can peek anywhere; the order is a suggestion, not a wall.</span>` : ""}
     </div>
     ${lanes}
     <div class="pmap-foot">
@@ -94,15 +95,17 @@ function fileViz(models) {
           <span class="chip acc" data-tip="quantization — how tightly the weights are packed. The Anatomy lesson squeezes them with your hands">${esc(m.quant || "?")}</span>
         </span>
       </div>`).join("")}</div>
-    ${models.length > 8 ? `<div class="dim" style="font-size:10.5px;margin-top:6px">
+    ${models.length > 8 ? `<div class="dim" style="font-size:11.5px;margin-top:6px">
       +${models.length - 8} more — full list on the <a class="inline" href="#/hardware">Hardware</a> tab</div>` : ""}
     <div class="cellgrid" id="cells">${"<i></i>".repeat(CELLS)}</div>
-    <div class="dim mono" id="cell-cap" style="font-size:10.5px">pick a model ↑</div>`;
+    <div class="dim mono" id="cell-cap" style="font-size:11.5px">pick a model ↑</div>
+    <div class="peek" id="peek"></div>`;
 }
 
 export default async function render(root) {
   const models = QL.models;
   root.innerHTML = `<div class="lab"><div class="lab-inner">
+    <div class="hero"><canvas aria-hidden="true"></canvas>
     ${labHead("start", "AI, unmagicked",
       `AI isn't a mind and it isn't magic — it's a <b>computer program</b> plus a
        very large <b>file of numbers</b>. ChatGPT is that too; it just runs in
@@ -110,6 +113,7 @@ export default async function render(root) {
        ${Object.keys(TRACKS).length} tracks — take the first track in order,
        then wander. By the end, nothing about these machines will feel like
        magic. Let's prove it.`)}
+    <div class="hero-cap" id="rain-cap"></div></div>
 
     ${pathMap()}
 
@@ -144,7 +148,7 @@ export default async function render(root) {
       <div class="card col-5 exp">
         <h3><span class="exp-tag real">REAL</span> open the box</h3>
         ${models.length ? fileViz(models) : ollamaGuard()}
-        <p class="dim" style="font-size:10.5px;margin-top:8px">Every file above is
+        <p class="dim" style="font-size:11.5px;margin-top:8px">Every file above is
         <b>open weights</b> — inspectable, copyable, yours. The open-source dream
         that Antitrust (2001) made a thriller out of? It quietly happened.</p>
       </div>
@@ -189,7 +193,7 @@ export default async function render(root) {
         <a class="inline" href="#/grow">Grow</a>.</p>
         <div class="big-q">Magic is just engineering you haven't opened yet.
         Welcome to the lab.</div>
-        <p class="dim" style="font-size:11px;margin-top:8px">Dune imagined the other
+        <p class="dim" style="font-size:12px;margin-top:8px">Dune imagined the other
         answer to thinking machines: the Butlerian Jihad — <i>"thou shalt not make a
         machine in the likeness of a human mind"</i> — ban them all and never look
         inside. Fear is what magic feels like from the outside. This lab is the
@@ -199,7 +203,8 @@ export default async function render(root) {
     ${synthesis("start")}
   </div></div>`;
 
-  if (!models.length) return;
+  cleanup(rain(root.querySelector(".hero canvas"), root.querySelector("#rain-cap"), QL.teach));
+  if (!models.length) { liveMap(); return; }
 
   /* ---- model file viz ---- */
   const cells = [...root.querySelectorAll("#cells i")];
@@ -216,6 +221,13 @@ export default async function render(root) {
     cap.innerHTML = `<b class="acc">${esc(m.name)}</b> — ${m.size_gb.toFixed(2)} GB file
       ≈ <b>${esc(m.param_size || "?")} parameters</b>. Each lit cell ≈ a slice of the file.`;
     PROG.mark("start", "peek");
+    /* not a picture of numbers — the numbers */
+    const peek = root.querySelector("#peek");
+    realWeights(m.name, 24).then(w => {
+      if (selIdx !== i) return;
+      peek.innerHTML = `<div>${w.values.map(v => `<i class="${v < 0 ? "neg" : ""}">${num(v)}</i>`).join("")}</div>
+        <span class="dim">24 of them, just read from the file: <b>${esc(w.tensor)}</b>, stored as ${esc(w.type)}</span>`;
+    }).catch(() => { if (selIdx === i) peek.innerHTML = ""; });
     /* enrich with real param count from arch */
     try {
       const a = await getArch(m.name);
@@ -276,7 +288,11 @@ export default async function render(root) {
   btn.addEventListener("click", send);
   inp.addEventListener("keydown", e => { if (e.key === "Enter") send(); });
 
-  /* ---- live map repaint when progress changes anywhere ---- */
+  liveMap();
+}
+
+/* ---- live map repaint when progress changes anywhere ---- */
+function liveMap() {
   function repaintMap() {
     const el = document.getElementById("pmap");
     if (el) el.outerHTML = pathMap();

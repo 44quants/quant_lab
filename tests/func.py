@@ -4,6 +4,7 @@ disabled until a prediction is locked in), level checks (brute-forced the
 way mastery mechanics allow), and the clinic capstone.
 Usage: uv run python tests/func.py
 """
+import os
 import time
 from pathlib import Path
 from selenium import webdriver
@@ -11,7 +12,7 @@ from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
 
-BASE = "http://127.0.0.1:8402"
+BASE = os.environ.get("QLAB_URL", "http://127.0.0.1:8402")
 OUT = Path(__file__).parent / "shots"
 OUT.mkdir(exist_ok=True)
 TOKEN = Path("~/.config/quantlab/token").expanduser().read_text().strip()

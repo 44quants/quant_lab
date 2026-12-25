@@ -18,7 +18,7 @@ export default async function render(root) {
         <div class="exp-hint">This is your actual hardware, read live. <b>Click each part</b>
           — every piece has one job in the life of a model.</div>
         <svg class="lab-svg hw-svg" id="hwsvg" viewBox="0 0 640 330"></svg>
-        <div class="learn" id="hw-part" style="margin-top:4px;min-height:34px;font-size:12px">
+        <div class="learn" id="hw-part" style="margin-top:4px;min-height:34px;font-size:13px">
           <span class="dim">click the GPU, RAM, disk or CPU frames ↑</span></div>
       </div>
       <div class="col-4" style="display:flex;flex-direction:column;gap:12px">
@@ -33,15 +33,15 @@ export default async function render(root) {
           idle, ollama evicts it.</p>
           <p>No GPU? It runs on CPU+RAM — same math, an order of magnitude
           slower. That's the whole difference.</p>
-          <p class="dim" style="font-size:11px">Johnny Mnemonic carried 320 GB
+          <p class="dim" style="font-size:12px">Johnny Mnemonic carried 320 GB
           in his head and had to lose his childhood memories to make room.
           Capacity was always a tradeoff — your GPU just makes the bargain
           visible in real time.</p>
         </div>
         <div class="card exp" id="pscard">
           <h3><span class="exp-tag real">REAL</span> resident now</h3>
-          <div id="pslist"><div class="dim" style="font-size:11px">reading /api/ps…</div></div>
-          <div class="dim mono" style="font-size:10.5px;margin-top:8px">same view in a terminal:
+          <div id="pslist"><div class="dim" style="font-size:12px">reading /api/ps…</div></div>
+          <div class="dim mono" style="font-size:11.5px;margin-top:8px">same view in a terminal:
             <b>ollama ps</b> — this lab is a lens on your machine, not a walled garden.</div>
         </div>
       </div>
@@ -70,7 +70,7 @@ export default async function render(root) {
 
       <div class="card col-5 exp">
         <h3>measurement history</h3>
-        <div id="mm-hist"><div class="dim" style="font-size:11px">…</div></div>
+        <div id="mm-hist"><div class="dim" style="font-size:12px">…</div></div>
       </div>
 
       <div class="card col-12 learn" style="text-align:center">
@@ -216,7 +216,7 @@ export default async function render(root) {
   function drawPS() {
     const ps = QL.ps;
     if (!ps.length) {
-      pslist.innerHTML = `<div class="dim" style="font-size:11px">nothing resident —
+      pslist.innerHTML = `<div class="dim" style="font-size:12px">nothing resident —
         VRAM is empty. Load something below.</div>`;
       return;
     }
@@ -232,7 +232,7 @@ export default async function render(root) {
       <th>model</th><th class="num">file</th><th>quant</th><th class="num">params</th>
       <th>state</th><th></th></tr></thead><tbody>
       ${QL.models.map(m => `<tr data-name="${esc(m.name)}">
-        <td class="mono" style="font-size:11.5px">${esc(m.name)}</td>
+        <td class="mono" style="font-size:12.5px">${esc(m.name)}</td>
         <td class="num">${fmt.gbS(m.size_gb)}</td>
         <td><span class="chip">${esc(m.quant || "?")}</span></td>
         <td class="num">${esc(m.param_size || "?")}</td>
@@ -330,11 +330,11 @@ export default async function render(root) {
       el2.innerHTML = d.items.length ? `<div class="twrap"><table><thead><tr>
         <th>when</th><th>model</th><th class="num">ctx</th><th class="num">VRAM</th></tr></thead>
         <tbody>${d.items.slice(0, 10).map(v => `<tr>
-          <td class="mono" style="font-size:10.5px">${new Date(v.ts * 1000).toLocaleString(undefined, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
-          <td class="mono" style="font-size:11px">${esc(v.model)}</td>
+          <td class="mono" style="font-size:11.5px">${new Date(v.ts * 1000).toLocaleString(undefined, { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}</td>
+          <td class="mono" style="font-size:12px">${esc(v.model)}</td>
           <td class="num">${fmt.ctx(v.ctx)}</td>
           <td class="num acc">${fmt.gb(v.data?.ps_vram_gb)}</td></tr>`).join("")}</tbody></table></div>`
-        : `<div class="dim" style="font-size:11px">no measurements yet — run the experiment.</div>`;
+        : `<div class="dim" style="font-size:12px">no measurements yet — run the experiment.</div>`;
     } catch (e) { el2.innerHTML = `<div class="dim">${esc(e.message)}</div>`; }
   }
 

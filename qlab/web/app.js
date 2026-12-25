@@ -1,5 +1,6 @@
 /* QuantLab — core: router, api, tips, toast, dialogs, progress, shared widgets */
 "use strict";
+import { palette, helpSheet, typing, covered } from "./ui.js";
 
 export const QL = {
   models: [], ps: [], teach: null, hw: null,
@@ -158,21 +159,27 @@ export function dlg(title, bodyHtml, buttons = [{ label: "ok", cls: "primary" }]
     const a = ovl.querySelector(".dlg-a");
     buttons.forEach((b, i) => {
       const btn = h(`<button class="${b.cls || ""}">${esc(b.label)}</button>`);
-      btn.onclick = () => { ovl.remove(); resolve(b.value ?? i); };
+      btn.onclick = () => done(b.value ?? i);
       a.appendChild(btn);
     });
-    ovl.addEventListener("mousedown", (e) => {
-      if (e.target === ovl) { ovl.remove(); resolve(-1); }
-    });
+    const back = document.activeElement;
+    const done = (v) => {
+      ovl.remove(); document.removeEventListener("keydown", kd, true);
+      back?.focus?.({ preventScroll: true }); resolve(v);
+    };
+    const kd = (e) => { if (e.key === "Escape") { e.stopPropagation(); done(-1); } };
+    document.addEventListener("keydown", kd, true);
+    ovl.addEventListener("mousedown", (e) => { if (e.target === ovl) done(-1); });
     document.body.appendChild(ovl);
+    a.lastElementChild?.focus();
   });
 }
 
-export const confirmDlg = (title, body, go = "do it") =>
-  dlg(title, body, [
+export const confirmDlg = async (title, body, go = "do it") =>
+  await dlg(title, body, [
     { label: "cancel", value: false },
     { label: go, cls: "go", value: true },
-  ]);
+  ]) === true;
 
 /* ---------------- progress (quests) ---------------- */
 
@@ -236,7 +243,7 @@ function celebrate() {
      <p class="finale-line">You ran the whole path — from "it's a magic brain in a box" to
      "it's a file of numbers run through matrix multiplication on my GPU".</p>
      <p>That's the whole secret. The rest is scale.</p>
-     <p class="dim" style="font-size:11.5px">Hollywood promised conscious machines.
+     <p class="dim" style="font-size:12.5px">Hollywood promised conscious machines.
      You got the truth instead — arithmetic, arranged carefully. It was always
      better than the movie.</p>
      <div class="finale-perf"></div>`,
@@ -266,8 +273,20 @@ export function paintNav() {
       el.className = "nav-q" + (n === qs.length ? " done" : n > 0 ? " some" : "");
     }
   }
+  for (const [tk, t] of Object.entries(TRACKS)) {
+    const el = document.querySelector(`.trk[data-track="${tk}"] .trk-h`);
+    if (!el) continue;
+    const us = UNITS.filter(u => u.track === tk);
+    const fin = us.filter(u => PROG.tabDone(u.id).length === QUESTS[u.id].length).length;
+    el.innerHTML = `${esc(t.short)} <i>${fin}/${us.length}</i>`;
+    /* a closed track opens at the first lesson you haven't finished */
+    el.href = "#/" + (us.find(u => PROG.tabDone(u.id).length < QUESTS[u.id].length) || us[0]).id;
+  }
   const np = document.getElementById("nav-prog");
-  if (np) np.innerHTML = `<b>${done}</b>/${total} quests`;
+  if (np) {
+    np.innerHTML = `<b>${done}</b>/${total}`;
+    np.style.setProperty("--p", `${100 * done / total}%`);
+  }
 }
 
 /* ---------------- shared widgets ---------------- */
@@ -315,7 +334,7 @@ export function checkHTML(tab) {
   if (PROG.has?.(tab, "checked")) {
     return `<div class="card col-12 chk chk-done" data-unit="${esc(tab)}">
       <span class="chk-badge">✓ level check passed</span>
-      <span class="dim" style="font-size:11px">the concepts are yours — retake any time:</span>
+      <span class="dim" style="font-size:12px">the concepts are yours — retake any time:</span>
       <button class="chk-retake">retake</button>
     </div>`;
   }
@@ -464,7 +483,7 @@ export function probBars(topList, max = 8) {
   const rows = (topList || []).slice(0, max).map(t => ({
     tok: t.token ?? "", p: Math.exp(t.logprob ?? -20),
   }));
-  if (!rows.length) return `<div class="dim" style="font-size:11px">no alternatives reported</div>`;
+  if (!rows.length) return `<div class="dim" style="font-size:12px">no alternatives reported</div>`;
   return `<div class="pbars">${rows.map((r, i) => `
     <div class="pbar${i === 0 ? " top1" : ""}">
       <span class="pt">${esc(r.tok) || "⟨eot⟩"}</span>
@@ -571,7 +590,7 @@ export function ollamaGuard() {
     the lab needs one to play with.<br>
     <button class="primary" data-pull="smollm2:135m" style="margin-top:10px">
       pull smollm2:135m — 0.3 GB, the perfect first model</button>
-    <div class="dim" style="font-size:10.5px;margin-top:6px" id="pull-status">
+    <div class="dim" style="font-size:11.5px;margin-top:6px" id="pull-status">
       downloads from ollama.com once, then lives on your disk forever</div></div>`;
 }
 
@@ -627,7 +646,7 @@ document.addEventListener("click", (e) => {
       journal(unit, "levelcheck", { questions: u.check.length, wrong_first_picks: fails });
       box.classList.add("chk-done");
       box.innerHTML = `<span class="chk-badge">✓ level check passed${fails ? ` — with ${fails} correction${fails > 1 ? "s" : ""} along the way` : " — flawless"}</span>
-        <span class="dim" style="font-size:11px">${fails
+        <span class="dim" style="font-size:12px">${fails
           ? "corrections are learning — the wrong picks are where the model updated."
           : "first try on every question. this level is truly yours."}</span>
         <button class="chk-retake">retake</button>`;
@@ -678,7 +697,7 @@ document.addEventListener("click", async (e) => {
   const yes = await dlg("Reset all progress?",
     `<p>Every quest in every lesson goes back to undone — the path closes up again
      and you walk it fresh.</p>
-     <p class="dim" style="font-size:11.5px">Your lab journal stays untouched: the record of
+     <p class="dim" style="font-size:12.5px">Your lab journal stays untouched: the record of
      experiments you actually ran is history, and history isn't erased. Only the
      "what have I mastered" marks reset.</p>`,
     [{ label: "keep my progress", value: 0 },
@@ -706,20 +725,15 @@ export function onEvent(fn) {
   listeners.add(fn);
   return () => listeners.delete(fn);
 }
-(function startSSE() {
-  let es = null;
-  const open = () => {
-    es = new EventSource("/api/events");
-    es.onmessage = (e) => {
-      let ev = null;
-      try { ev = JSON.parse(e.data); } catch (err) {}
-      if (ev) listeners.forEach(fn => { try { fn(ev); } catch (err) {} });
-    };
-    es.onerror = () => { es.close(); setTimeout(open, 4000); };
+function startSSE() {
+  const es = new EventSource("/api/events");
+  es.onmessage = (e) => {
+    let ev = null;
+    try { ev = JSON.parse(e.data); } catch (err) {}
+    if (ev) listeners.forEach(fn => { try { fn(ev); } catch (err) {} });
   };
-  if (document.readyState !== "loading") open();
-  else document.addEventListener("DOMContentLoaded", open);
-})();
+  es.onerror = () => { es.close(); setTimeout(startSSE, 4000); };
+}
 
 /* pull-button progress (must register after `listeners` exists) */
 onEvent((ev) => {
@@ -728,8 +742,8 @@ onEvent((ev) => {
   const st = document.getElementById("pull-status");
   if (ev.status === "done") {
     if (b) { b.textContent = `✓ ${ev.name} is on your disk`; b.classList.add("ok"); }
-    if (st) st.innerHTML = "refresh the tab — your experiments are awake now";
-    refreshModels().catch(() => {});
+    /* a guard was standing where the experiments go — wake the lesson up */
+    refreshModels().then(() => { if (b) route(); }).catch(() => {});
     toast(`${ev.name} pulled — ready for experiments`);
   } else if (ev.status === "error") {
     if (b) { b.disabled = false; b.textContent = `pull ${ev.name} — retry`; }
@@ -759,25 +773,38 @@ const ROUTES = {
   clinic:   () => import("./t_clinic.js"),
 };
 
-let currentCleanup = null;
-export function cleanup(fn) { currentCleanup = fn; }
+let cleanups = [], routeSeq = 0;
+export function cleanup(fn) { cleanups.push(fn); }
 
 async function route() {
   const hash = (location.hash || "#/start").replace(/^#\/?/, "").split("?")[0];
   const tab = ROUTES[hash] ? hash : "start";
   QL.route = tab;
-  document.querySelectorAll("nav a[data-nav]").forEach(a =>
-    a.classList.toggle("active", a.dataset.nav === tab));
+  document.title = `${UNIT[tab].title} — QuantLab`;
+  document.querySelectorAll("nav a[data-nav]").forEach(a => {
+    a.classList.toggle("active", a.dataset.nav === tab);
+    if (a.dataset.nav === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  document.querySelectorAll(".trk").forEach(t =>
+    t.classList.toggle("open", t.dataset.track === UNIT[tab].track));
+  document.querySelector("nav a.active")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   const app = document.getElementById("app");
-  if (currentCleanup) { try { currentCleanup(); } catch (e) {} currentCleanup = null; }
-  app.innerHTML = `<div class="loading">loading…</div>`;
+  for (const fn of cleanups) { try { fn(); } catch (e) { console.error(e); } }
+  cleanups = [];
+  /* every visit renders into its own box: a slow lesson you already left
+     finishes in a detached one instead of painting over the next */
+  const seq = ++routeSeq;
+  const box = h(`<div class="page"></div>`);
   try {
     const mod = await ROUTES[tab]();
-    app.innerHTML = "";
-    await mod.default(app);
+    if (seq !== routeSeq) return;
+    app.replaceChildren(box);
+    await mod.default(box);
+    if (seq !== routeSeq) return;
     paintQuests(tab);
-    mountRecall(app, tab);
+    mountRecall(box, tab);
   } catch (e) {
+    if (seq !== routeSeq) return;
     app.innerHTML = `<div class="lab"><div class="lab-inner">
       <div class="notice warn">tab failed to load: ${esc(e.message || e)}</div></div></div>`;
     console.error(e);
@@ -787,17 +814,20 @@ async function route() {
 /* ---------------- boot ---------------- */
 
 async function pollStatus() {
+  if (document.hidden) return;
   const el = document.getElementById("ollama-status");
   try {
     const h = await get("/api/health");
     QL.version = h.version;
+    document.body.classList.remove("offline");
     if (el) {
       el.className = "nav-right " + (h.ollama ? "ok" : "down");
       el.textContent = h.ollama ? `ollama ${h.ollama}` : "ollama down";
       el.title = h.ollama ? `ollama ${h.ollama} — local model server` : "ollama unreachable";
     }
   } catch (e) {
-    if (el) { el.className = "nav-right down"; el.textContent = "api down"; }
+    document.body.classList.add("offline");
+    if (el) { el.className = "nav-right down"; el.textContent = "lab offline"; }
   }
 }
 
@@ -825,6 +855,7 @@ function _archEntry(e) {
   </div>`;
 }
 async function openArchive() {
+  if (covered()) return;
   const items = await journalItems();
   const order = UNITS.map(u => u.id);
   const byTab = {};
@@ -836,7 +867,7 @@ async function openArchive() {
   const sections = order.filter(t => byTab[t]).concat(orphans).map(t => {
     const u = UNIT[t];
     const rows = byTab[t].slice(0, 30).map(_archEntry).join("");
-    const more = byTab[t].length > 30 ? `<div class="dim" style="font-size:10px;padding:2px 0">…and ${byTab[t].length - 30} older entries, still kept</div>` : "";
+    const more = byTab[t].length > 30 ? `<div class="dim" style="font-size:11.5px;padding:2px 0">…and ${byTab[t].length - 30} older entries, still kept</div>` : "";
     return `<div class="arch-sec">
       <div class="arch-sec-h"><b>${esc(u?.title || t)}</b>
         <span class="dim">${byTab[t].length} ${byTab[t].length === 1 ? "entry" : "entries"}</span></div>
@@ -854,7 +885,7 @@ async function openArchive() {
       <div class="arch-sub">kept by <b>the Curator</b> — ${items.length} ${items.length === 1 ? "entry" : "entries"} preserved</div>
     </div>
     <div class="arch-reel">
-      <span class="reel-tag" style="font-size:9.5px">as seen in the movies</span>
+      <span class="reel-tag" style="font-size:11px">as seen in the movies</span>
       <b>Ready Player One</b> <span class="dim">2018</span> —
       in Halliday's archive the Curator keeps every moment of a life, and the gunters
       who study it become the ones who understand it. Your bench has such an archive too.
@@ -898,27 +929,18 @@ function about() {
 }
 
 function buildNav() {
-  const nav = document.getElementById("topnav");
-  const prog = document.getElementById("nav-prog");
-  if (!nav || !prog) return;
-  let prevTrack = null;
-  for (const u of UNITS) {
-    const a = document.createElement("a");
-    a.href = `#/${u.id}`;
-    a.dataset.nav = u.id;
-    if (u.track !== prevTrack) {
-      a.dataset.trackstart = u.track;
-      a.style.setProperty("--trackc", TRACKS[u.track].color);
-    }
-    a.innerHTML = `${esc(u.title)}<span class="nav-q" data-q="${esc(u.id)}"></span>`;
-    nav.insertBefore(a, prog);
-    prevTrack = u.track;
-  }
+  /* one group per track; only the track you are in shows its lessons */
+  document.getElementById("tracks").innerHTML = Object.entries(TRACKS).map(([tk, t]) =>
+    `<div class="trk" data-track="${tk}" style="--trackc:${t.color}">
+      <a class="trk-h" href="#/start" data-tip="${esc(t.title)}"></a>
+      <div class="trk-u">${UNITS.filter(u => u.track === tk).map(u =>
+        `<a href="#/${u.id}" data-nav="${u.id}">${esc(u.title)}<span class="nav-q"></span></a>`).join("")}</div>
+    </div>`).join("");
 }
 
 /* nav scroll affordance — toggle edge fades based on overflow direction */
 function navFade() {
-  const nav = document.getElementById("topnav");
+  const nav = document.getElementById("tracks");
   if (!nav) return;
   const upd = () => {
     const more = nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4;
@@ -930,6 +952,40 @@ function navFade() {
   new ResizeObserver(upd).observe(nav);
   upd();
 }
+
+/* ---------------- keyboard + palette ---------------- */
+
+const openUnit = (id) => { location.hash = "#/" + id; };
+function stepLesson(d) {
+  const i = UNITS.findIndex(u => u.id === QL.route) + d;
+  if (UNITS[i]) openUnit(UNITS[i].id);
+}
+async function playJoshua() {
+  if (covered()) return;
+  const { openJoshua } = await import("./joshua.js");
+  openJoshua(r => journal("grow", "joshua", r));
+}
+function commands() {
+  const c = UNITS.map(u => {
+    const n = PROG.tabDone(u.id).length, all = QUESTS[u.id].length;
+    return { icon: n === all ? "●" : n ? "◐" : "○", label: u.title, hint: `${TRACKS[u.track].short} · ${n}/${all}`, run: () => openUnit(u.id) };
+  });
+  c.push({ icon: "⬡", label: "the Archive — everything you measured", hint: "a", run: openArchive },
+    { icon: "?", label: "keyboard shortcuts", hint: "?", run: () => helpSheet(KEYS) },
+    { icon: "i", label: "about QuantLab", run: about },
+    { icon: "▦", label: "shall we play a game?", hint: "WOPR", run: playJoshua });
+  return c;
+}
+const KEYS = [["ctrl k", "jump to a lesson"], ["[", "previous lesson"], ["]", "next lesson"],
+  ["m", "map — your path"], ["a", "the Archive"], ["?", "this sheet"], null, ["esc", "close whatever is open"]];
+document.addEventListener("keydown", (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); palette(commands, "jump to a lesson…"); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || typing(e) || covered()) return;
+  const f = { "[": () => stepLesson(-1), "]": () => stepLesson(1), m: () => openUnit("start"),
+    a: openArchive, "?": () => helpSheet(KEYS) }[e.key];
+  if (f) { e.preventDefault(); f(); }
+});
+document.addEventListener("click", (e) => { if (e.target.closest("[data-joshua]")) playJoshua(); });
 
 async function boot() {
   buildNav();
@@ -944,7 +1000,8 @@ async function boot() {
     } catch (e) {}
     history.replaceState(null, "", location.pathname + location.hash);
   }
-  document.getElementById("nav-about")?.addEventListener("click", about);
+  startSSE();
+  document.getElementById("cmdk")?.addEventListener("click", () => palette(commands, "jump to a lesson…"));
   document.getElementById("nav-archive")?.addEventListener("click", openArchive);
   paintNav();
   pollStatus();
@@ -954,8 +1011,10 @@ async function boot() {
   route();
   // periodic ps refresh so "loaded" dots stay true
   setInterval(async () => {
+    if (document.hidden) return;
     try { await refreshModels(); } catch (e) {}
   }, 20000);
+  document.addEventListener("visibilitychange", pollStatus);
 }
 
 boot();

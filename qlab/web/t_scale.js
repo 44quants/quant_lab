@@ -109,7 +109,7 @@ export default async function render(root) {
           <span><i style="background:var(--accent2)"></i>decode — writing, serial</span>
           <span style="margin-left:auto" id="sp-ratio"></span>
         </div>
-        <div id="sp-note" class="dim" style="font-size:11px;margin-top:6px"></div>` : ollamaGuard()}
+        <div id="sp-note" class="dim" style="font-size:12px;margin-top:6px"></div>` : ollamaGuard()}
       </div>
 
       <div class="card col-6 exp">
@@ -147,7 +147,7 @@ export default async function render(root) {
         <svg class="lab-svg moe-svg" id="moesvg" viewBox="0 0 560 250"></svg>
         <div class="btn-row">
           <button id="moe-feed" class="primary">▶ feed tokens</button>
-          <span class="dim mono" id="moe-cap" style="font-size:10px;align-self:center"></span>
+          <span class="dim mono" id="moe-cap" style="font-size:11.5px;align-self:center"></span>
         </div>
       </div>
 
@@ -171,7 +171,7 @@ export default async function render(root) {
           ["the smaller dense model — fewer weights to read",
            "the bigger one can win — if most of its weights sleep",
            "dead heat — size is all that matters"])}
-        ${moeModels.length ? "" : `<div class="dim" style="font-size:10.5px;margin-top:2px">
+        ${moeModels.length ? "" : `<div class="dim" style="font-size:11.5px;margin-top:2px">
           no mixture-of-experts model in your library — the race still teaches speed-vs-size
           with any two models. (a qwen "a3b" or mixtral-class model makes it dramatic.)</div>`}
         <div id="mx-out" style="margin-top:10px"></div>` : ollamaGuard()}
@@ -183,7 +183,7 @@ export default async function render(root) {
         and all of it become <b>throughput</b>, measured in tokens per second on
         your own silicon. The magic is not only dead; you know exactly what it
         costs.</div>
-        <div class="dim" style="font-size:11px;margin-top:8px">where next:
+        <div class="dim" style="font-size:12px;margin-top:8px">where next:
           <b>quant_fit</b> predicts which models fit your VRAM before loading
           · <b>quant_flow</b> wires models into agent pipelines ·
           <b>quant_sieve</b> benchmarks them honestly</div>
@@ -337,7 +337,7 @@ export default async function render(root) {
     const model = root.querySelector("#cp-model").value;
     verdictEl.innerHTML = "";
     rowsEl.insertAdjacentHTML("beforeend",
-      `<div class="dim mono" style="font-size:10.5px;padding:4px 0" id="cp-wip">${n} user${n > 1 ? "s" : ""} typing…</div>`);
+      `<div class="dim mono" style="font-size:11.5px;padding:4px 0" id="cp-wip">${n} user${n > 1 ? "s" : ""} typing…</div>`);
     const fire = (seed) => post("/api/gen", { model,
       prompt: "Write a long, detailed story about a lighthouse keeper.",
       options: { num_predict: 160, temperature: 0.8, seed } }).catch(e => ({ error: e.message }));
@@ -387,7 +387,7 @@ export default async function render(root) {
       journal("scale", "carpool", { model, ratio: +ratio.toFixed(2),
         predicted: cpPred.picked() });
     } else {
-      verdictEl.innerHTML = `<div class="dim" style="font-size:11px">now run the other count — the verdict needs both.</div>`;
+      verdictEl.innerHTML = `<div class="dim" style="font-size:12px">now run the other count — the verdict needs both.</div>`;
     }
     cpBusy = false;
   }
@@ -538,7 +538,7 @@ export default async function render(root) {
           <span class="cp-val"><b>${r.tok_s.toFixed(1)}</b> tok/s${r.experts
             ? ` · <span style="color:var(--accent2)">${r.experts} experts, ${r.used} awake</span>` : " · dense"}</span>
         </div>
-        <div class="dim" style="font-size:10.5px;margin:-2px 0 8px">
+        <div class="dim" style="font-size:11.5px;margin:-2px 0 8px">
           ${r.params ? `${fmt.big(r.params)} total weights` : ""}${r.experts
             ? ` but only ~${r.used}/${r.experts} of the expert brain reads memory per token` : ""}${r.size_gb > vramTotal * 0.85 && vramTotal
             ? ` · <span style="color:var(--yellow)">file (${r.size_gb.toFixed(0)} GB) is close to your total VRAM

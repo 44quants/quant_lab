@@ -3,20 +3,24 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0c0e12">
 <title>QuantLab — Unmagic AI</title>
 <link rel="stylesheet" href="/style.css">
+<link rel="modulepreload" href="/app.js"><link rel="modulepreload" href="/curr.js"><link rel="modulepreload" href="/ui.js">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 </head>
 <body>
 <nav id="topnav">
-  <a class="brand" href="#/start"><img src="/logo.svg" class="brand-logo" alt="QuantLab">QuantLab</a>
-  <!-- unit links injected from the curriculum manifest (curr.js) at boot -->
+  <a class="brand" href="#/start"><img src="/logo.svg" class="brand-logo" alt=""><b>QuantLab</b></a>
+  <!-- tracks and lessons come from the curriculum manifest (curr.js) -->
+  <div id="tracks"></div>
   <span class="nav-prog" id="nav-prog" data-tip="quests completed on your unmagic path"></span>
-  <span class="nav-about" id="nav-archive" role="button" tabindex="0" data-tip="the Archive — every experiment you ever ran, kept by the Curator">⬡ Archive</span>
-  <span class="nav-about" id="nav-about" role="button" tabindex="0">About</span>
-  <span class="nav-right" id="ollama-status" title="Ollama"></span>
+  <button class="nav-btn" id="nav-archive" data-tip="the Archive — every experiment you ever ran, kept by the Curator">⬡ <span>Archive</span></button>
+  <button class="nav-btn" id="cmdk" aria-label="command palette">⟩ <kbd>ctrl k</kbd></button>
+  <span class="nav-right" id="ollama-status"></span>
 </nav>
+<div id="offline" role="status">the lab daemon isn't answering — start it with <code>qlab serve</code>; this page reconnects by itself</div>
 <main id="app"><div class="loading">loading…</div></main>
 <script type="module" src="/app.js"></script>
 </body>

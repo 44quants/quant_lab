@@ -80,7 +80,7 @@ export default async function render(root) {
           <div class="ctl-row" style="margin-top:6px"><label>temperature</label>
             <input id="smx-t" type="range" min="0.2" max="2" step="0.05" value="1">
             <span class="val" id="smx-tv">1.0</span></div>
-          <div id="smx-note" class="dim" style="font-size:11px;min-height:15px;margin:2px 0 6px"></div>
+          <div id="smx-note" class="dim" style="font-size:12px;min-height:15px;margin:2px 0 6px"></div>
           <div class="btn-row">
             <button id="smx-roll" class="primary">🎲 roll the dice</button>
             <button id="smx-roll100">roll 100 times</button>
@@ -223,7 +223,7 @@ export default async function render(root) {
       — try dragging "fish" above "dog" and watch the bars swap.`;
     /* histogram */
     if (totalRolls) {
-      smxHist.innerHTML = `<div class="dim mono" style="font-size:10px;margin-bottom:3px">
+      smxHist.innerHTML = `<div class="dim mono" style="font-size:11.5px;margin-bottom:3px">
           ${totalRolls} rolls — the bars above are the law, the counts below are what luck actually did:</div>` +
         SMX_TOKS.map((x, i) => `
         <div class="smx-row" style="opacity:.85">
@@ -306,7 +306,7 @@ export default async function render(root) {
             out.querySelectorAll(".gtok").forEach(t => t.classList.toggle("sel", t === span));
             const info = tokInfos[i];
             bars.innerHTML = info && info.top_logprobs
-              ? `<div class="dim mono" style="font-size:10px;margin:6px 0 2px">
+              ? `<div class="dim mono" style="font-size:11.5px;margin:6px 0 2px">
                    token ${i + 1} — the dice had these faces:</div>` + probBars(info.top_logprobs)
               : "";
           });

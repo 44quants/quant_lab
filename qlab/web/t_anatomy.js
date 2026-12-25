@@ -47,7 +47,7 @@ export default async function render(root) {
           roles: a <b>query</b> (what am I looking for?), a <b>key</b> (what do I
           advertise?), a <b>value</b> (what do I hand over if picked?).</p>
           <p>The score of position <i>j</i> for position <i>i</i> is a dot product
-          <span class="mono" style="font-size:11px">qᵢ·kⱼ / √d</span> — high when
+          <span class="mono" style="font-size:12px">qᵢ·kⱼ / √d</span> — high when
           what i seeks matches what j advertises. Softmax over those scores gives
           weights summing to 1, and position i receives the weighted sum of the
           <b>values</b>: a soft, differentiable lookup. "Soft" because it's a
@@ -123,7 +123,7 @@ export default async function render(root) {
       const qi = quantIdx(arch.quant);
       if (qi >= 0) root.querySelector("#qsel").value = qi;
       drawQuant();
-      detail.innerHTML = `<div class="dim" style="font-size:11px;margin-top:8px">
+      detail.innerHTML = `<div class="dim" style="font-size:12px;margin-top:8px">
         ↑ click a part of the pipeline to inspect it</div>`;
     } catch (e) {
       detail.innerHTML = `<div class="notice warn">${esc(e.message)}</div>`;
@@ -205,12 +205,12 @@ export default async function render(root) {
     const nh = Math.min(a.heads, 8);
     for (let i = 0; i < nh; i++) {
       const hx = bx + 20 + i * ((bw - 40) / Math.max(1, nh - 1));
-      gb.appendChild(el("circle", { cx: hx, cy: 186, r: 9, fill: "var(--accent)",
+      gb.appendChild(el("circle", { cx: hx, cy: 196, r: 9, fill: "var(--accent)",
         opacity: 0.75, class: "blk" }));
-      gb.appendChild(el("line", { x1: hx, y1: 197, x2: bx + bw / 2, y2: 224,
+      gb.appendChild(el("line", { x1: hx, y1: 206, x2: bx + bw / 2, y2: 224,
         stroke: "var(--line2)", "stroke-width": 1 }));
     }
-    const th = el("text", { x: bx + bw / 2, y: 178, "text-anchor": "middle", class: "svg-cap" });
+    const th = el("text", { x: bx + bw / 2, y: 177, "text-anchor": "middle", class: "svg-cap" });
     th.textContent = `${a.heads} attn heads`; gb.appendChild(th);
     gb.appendChild(el("rect", { x: bx + 30, y: 224, width: bw - 60, height: 26, rx: 6,
       fill: "var(--bg3)", stroke: "var(--line2)" }));
@@ -284,10 +284,10 @@ export default async function render(root) {
         <b class="acc">${q.k}</b> ≈ <b class="acc">${gib.toFixed(1)} GiB</b>${qi > 1 ? ` (vs ${f16.toFixed(1)} GiB at FP16 — ${(100 - 100 * gib / f16).toFixed(0)}% smaller)` : ""}.
         <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100, gib / f16 * 100)}%"></i>
         <span class="bar-mark" style="left:100%"></span></div>
-        ${real ? `<div class="dim" style="font-size:10.5px;margin-top:4px">
+        ${real ? `<div class="dim" style="font-size:11.5px;margin-top:4px">
           the real file on your disk: <b class="acc">${fmt.gbS(real.size_gb)}</b>
           (shipped as ${esc(real.quant || arch.quant)})</div>` : ""}
-        <div class="dim" style="font-size:10.5px;margin-top:4px">${esc(q.note)}</div></div>`;
+        <div class="dim" style="font-size:11.5px;margin-top:4px">${esc(q.note)}</div></div>`;
     }
   }
   root.querySelector("#qsel").addEventListener("change", () => {
@@ -315,7 +315,7 @@ export default async function render(root) {
       ${gpuTotal ? ` = ${share.toFixed(1)}% of your ${gpuTotal.toFixed(0)} GiB VRAM` : ""}
       — <i>before the weights are even counted</i>.
       <div class="bar" style="margin-top:8px"><i style="width:${Math.min(100, share * 3)}%"></i></div>
-      <div class="dim" style="font-size:10.5px;margin-top:4px">
+      <div class="dim" style="font-size:11.5px;margin-top:4px">
         formula: ${fmt.num(ctx)} × ${arch.layers} layers × ${arch.kv_heads} kv-heads
         × ${arch.head_dim} dim × 2 (K+V) × ${kvB} B</div></div>`;
   }

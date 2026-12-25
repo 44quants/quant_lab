@@ -101,7 +101,7 @@ export default async function render(root) {
         <textarea id="tok-in" rows="3" style="width:100%"
           placeholder="type a sentence…">AI is not magic — it's tokens all the way down.</textarea>
         <div class="tok-flow" id="tok-out" style="margin-top:10px"></div>
-        <div class="dim mono" id="tok-stats" style="font-size:10.5px;margin-top:8px"></div>
+        <div class="dim mono" id="tok-stats" style="font-size:11.5px;margin-top:8px"></div>
       </div>
 
       <div class="card col-12 exp">
@@ -228,7 +228,7 @@ export default async function render(root) {
           t.classList.toggle("sel", +t.dataset.i === i));
         const lp = lps[i];
         if (!lp) { bars.innerHTML = ""; return; }
-        bars.innerHTML = `<div class="dim mono" style="font-size:10px;margin:6px 0 2px">
+        bars.innerHTML = `<div class="dim mono" style="font-size:11.5px;margin:6px 0 2px">
           token ${i + 1}: the model weighed these —</div>` + probBars(lp.top_logprobs || []);
       }
       res.querySelectorAll(".gtok").forEach(t =>
@@ -282,7 +282,7 @@ export default async function render(root) {
           of your word — <b>chunks, not letters</b> (cartoon tokenizer, real one is similar):</div>
         <div class="tok-flow">${toks.map((t, i) =>
           `<span class="tok c${i % 6}">${esc(t)}</span>`).join("")}</div>
-        <div class="dim" style="font-size:11px;margin-top:8px">Counting letters from chunks like
+        <div class="dim" style="font-size:12px;margin-top:8px">Counting letters from chunks like
           ${toks.map(t => `<span class="mono">"${esc(t.trim() || "␣")}"</span>`).join(" + ")}
           is like counting pages by looking at a book's cover. Asking a model for letters
           is asking it to describe a picture it never saw.</div>`;

@@ -8,8 +8,10 @@ Every endpoint needs the auth token (Bearer or qlab_token cookie) except
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hmac
 import json
+import struct
 import threading
 import time
 from pathlib import Path
@@ -18,14 +20,15 @@ from typing import Any
 import httpx
 import uvicorn
 from fastapi import FastAPI, Request
-from fastapi.responses import (FileResponse, JSONResponse, StreamingResponse)
+from fastapi.responses import (FileResponse, JSONResponse, RedirectResponse,
+                               StreamingResponse)
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, field_validator
 
-from . import __version__
+from . import __version__, weights
 from .config import Config, ensure_token
 from .db import DB
-from .hw import Hardware, detect, ollama_server_env, runner_vram
+from .hw import detect, detect_gpus, ollama_server_env, runner_vram
 from .ollama import (OllamaClient, model_name_ok, registry_name, canon_name)
 
 WEB = Path(__file__).parent / "web"
@@ -129,9 +132,14 @@ class Bus:
         self._loop = loop
 
     def publish(self, ev: dict) -> None:
-        if self._loop:
-            for q in list(self._subs):
-                self._loop.call_soon_threadsafe(q.put_nowait, ev)
+        if self._loop and not self._loop.is_closed():
+            self._loop.call_soon_threadsafe(self._deliver, ev)
+
+    def _deliver(self, ev: dict) -> None:
+        for q in list(self._subs):
+            if q.full():        # a stalled tab loses its oldest events, never
+                q.get_nowait()  # memory and never the newest state
+            q.put_nowait(ev)
 
     def subscribe(self) -> asyncio.Queue:
         q: asyncio.Queue = asyncio.Queue(maxsize=1000)
@@ -147,10 +155,9 @@ class Bus:
     def close(self) -> None:
         """Wake SSE subscribers so their request tasks end on shutdown."""
         for q in list(self._subs):
-            try:
-                q.put_nowait(self.SHUTDOWN)
-            except asyncio.QueueFull:
-                pass
+            if q.full():
+                q.get_nowait()
+            q.put_nowait(self.SHUTDOWN)
 
 
 class State:
@@ -161,17 +168,28 @@ class State:
         self.bus = Bus()
         self.pulls: dict[str, dict] = {}
         self.measure_job: dict = {"running": False}
+        self.job_lock = threading.Lock()     # pulls + measure: check-then-start
         self._tags_cache: tuple[float, list] = (0.0, [])
         self._arch_cache: dict[str, tuple[float, dict]] = {}
-        self._hw: Hardware | None = None
-        self._hw_ts = 0.0
 
-    def hw(self, max_age: float = 5.0) -> Hardware:
-        now = time.time()
-        if self._hw is None or now - self._hw_ts > max_age:
-            self._hw = detect(self.cfg)
-            self._hw_ts = now
-        return self._hw
+    def options(self, model: str, raw: dict | None) -> dict:
+        """Whitelisted options, with a context the student can live with.
+
+        ollama reloads a model whenever num_ctx differs from the resident one,
+        and its own default can be the full native window — 256k of KV cache
+        to answer "hi". So: what's loaded stays loaded as it is, anything else
+        starts at lab_ctx."""
+        out = _clean_options(raw)
+        if "num_ctx" not in out:
+            ctx = None
+            try:
+                ctx = next((p.get("context_length") for p in self.ollama.ps()
+                            if canon_name(p.get("name") or "") == canon_name(model)), None)
+                native = self.arch(model).get("ctx_native") or self.cfg.lab_ctx
+            except Exception:      # let the real call report what's wrong
+                return out
+            out["num_ctx"] = ctx or min(self.cfg.lab_ctx, native)
+        return out
 
     def tags(self, max_age: float = 15.0) -> list[dict]:
         now = time.time()
@@ -196,6 +214,8 @@ class State:
             tags = self.tags()
         except Exception:
             return None
+        # an embedding model is usually the smallest file and can't say a word
+        tags = [t for t in tags if not _embeds(t)]
         if not tags:
             return None
         m = min(tags, key=lambda t: t.get("size") or 1e15)
@@ -204,8 +224,12 @@ class State:
 
 def _gpu_snapshot() -> dict[int, float]:
     """per-GPU used GiB (nvidia-smi); empty dict without NVIDIA."""
-    hw = detect()
-    return {g.index: g.used_gb for g in hw.gpus if not g.virtual}
+    return {g.index: g.used_gb for g in detect_gpus()}
+
+
+def _embeds(tag: dict) -> bool:
+    fam = ((tag.get("details") or {}).get("family") or "").lower()
+    return "bert" in fam or "embed" in (tag.get("name") or "").lower()
 
 
 def _metrics(r: dict) -> dict:
@@ -230,21 +254,33 @@ def _metrics(r: dict) -> dict:
 # ------------------------------------------------------------ workers
 
 def _pull_worker(state: State, name: str) -> None:
+    layers: dict[str, tuple[int, int]] = {}
+    sent = 0.0
+
     def prog(ev: dict) -> None:
-        st = state.pulls.get(name, {})
-        st["ts"] = time.time()
+        nonlocal sent
+        st = state.pulls.setdefault(name, {})
+        now = time.time()
+        changed = ev.get("status") != st.get("status")
+        st["ts"] = now
         st["status"] = ev.get("status", st.get("status", ""))
-        if ev.get("total") and ev.get("completed") is not None:
-            st["pct"] = round(100 * ev["completed"] / ev["total"], 1)
-            st["done_gb"] = round(ev["completed"] / 1e9, 2)
-            st["total_gb"] = round(ev["total"] / 1e9, 2)
-        state.bus.publish({"kind": "pull", "name": name, **st})
+        if ev.get("total"):
+            # a tag is several blobs — report the sum, or the bar runs to
+            # 100% once per layer
+            layers[ev.get("digest") or ""] = (ev.get("completed") or 0, ev["total"])
+            done = sum(d for d, _ in layers.values())
+            total = sum(t for _, t in layers.values())
+            st["pct"] = round(100 * done / total, 1)
+            st["done_gb"] = round(done / 1e9, 2)
+            st["total_gb"] = round(total / 1e9, 2)
+        if changed or now - sent > 0.25:      # ollama ticks far faster than eyes
+            sent = now
+            state.bus.publish({"kind": "pull", "name": name, **st})
     try:
         state.ollama.pull(name, prog)
         state.pulls[name].update({"status": "done", "pct": 100.0})
-        state._tags_cache = (0.0, [])
-        state.bus.publish({"kind": "pull", "name": name,
-                           "status": "done", "pct": 100.0})
+        state._tags_cache = (0.0, [])   # force refresh
+        state.bus.publish({"kind": "pull", "name": name, "status": "done", "pct": 100.0})
     except Exception as e:
         state.pulls[name].update({"status": "error", "error": str(e)[:300]})
         state.bus.publish({"kind": "pull", "name": name,
@@ -259,7 +295,7 @@ def _measure_worker(state: State, name: str, ctx: int | None,
         state.bus.publish({"kind": "measure", "ev": kind, "model": name,
                            "msg": msg, "data": data or {}})
     try:
-        ev("start", f"snapshotting VRAM before load…")
+        ev("start", "snapshotting VRAM before load…")
         before = _gpu_snapshot()
         try:
             before_ps = {canon_name(p.get("name") or "")
@@ -270,7 +306,12 @@ def _measure_worker(state: State, name: str, ctx: int | None,
         if already:
             ev("unload", f"{name} already resident — evicting for a clean read")
             state.ollama.unload(name)
-            time.sleep(1.5)
+            for _ in range(40):          # the runner takes a moment to exit
+                if canon_name(name) not in {canon_name(p.get("name") or "")
+                                            for p in state.ollama.ps()}:
+                    break
+                time.sleep(0.5)
+            time.sleep(1.0)              # …and the driver to free its pages
             before = _gpu_snapshot()
 
         t0 = time.time()
@@ -333,7 +374,12 @@ def create_app(cfg: Config | None = None) -> FastAPI:
             _token_cache.update(val=ensure_token(cfg.conf_dir), mtime=mtime)
         return _token_cache["val"]
 
-    app = FastAPI(title="QuantLab", version=__version__)
+    @contextlib.asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        state.bus.bind(asyncio.get_running_loop())
+        yield
+
+    app = FastAPI(title="QuantLab", version=__version__, lifespan=lifespan)
     app.state.ql = state
     app.state.bus = state.bus
 
@@ -341,9 +387,8 @@ def create_app(cfg: Config | None = None) -> FastAPI:
     # Token auth + host/origin guards. Localhost-only doesn't stop drive-by
     # browser POSTs to 127.0.0.1 — the token does; the Host/Origin checks
     # stop DNS-rebinding and cross-site form posts before that.
-    OPEN_PATHS = {"/login", "/api/login", "/api/health",
-                  "/style.css", "/app.js", "/logo.svg",
-                  "/favicon.svg", "/favicon.ico", "/apple-touch-icon.png"}
+    OPEN_PATHS = {"/login", "/api/login", "/api/health"}
+    ASSETS = (".js", ".css", ".svg", ".png", ".ico")    # what the login page needs
     LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1"}
 
     @app.middleware("http")
@@ -359,38 +404,48 @@ def create_app(cfg: Config | None = None) -> FastAPI:
                       .rsplit(":", 1)[0].strip("[]"))
                 if oh not in LOCAL_HOSTS:
                     return JSONResponse({"detail": "forbidden origin"}, 403)
-        if p in OPEN_PATHS or p.startswith("/static/"):
+        if p in OPEN_PATHS or (p.endswith(ASSETS) and not p.startswith("/api/")):
             return await call_next(request)
         tok = ((request.headers.get("authorization") or "")
                .removeprefix("Bearer ").strip()
                or request.cookies.get("qlab_token")
                or request.query_params.get("token"))
-        if not tok or not hmac.compare_digest(tok, current_token()):
+        # bytes: compare_digest raises on non-ascii str, and a stray header
+        # should be a 401, not a 500
+        if not tok or not hmac.compare_digest(tok.encode(), current_token().encode()):
             if p.startswith("/api/") or request.method != "GET":
                 return JSONResponse({"detail": "unauthorized — run "
                                             "`qlab token` for the API token"}, 401)
-            from fastapi.responses import RedirectResponse
             # keep ?token= through the redirect — login.html trades it
             return RedirectResponse(
                 "/login" + (f"?{request.url.query}" if request.url.query else ""))
         return await call_next(request)
 
-    @app.on_event("startup")
-    async def _startup():
-        state.bus.bind(asyncio.get_running_loop())
+    @app.middleware("http")
+    async def headers(request: Request, call_next):
+        resp = await call_next(request)
+        h = resp.headers
+        h["X-Content-Type-Options"] = "nosniff"
+        h["X-Frame-Options"] = "DENY"            # no clickjacking a reset button
+        h["Referrer-Policy"] = "no-referrer"     # ?token= must not travel
+        # always revalidate (cheap 304s) — an upgraded daemon must never be
+        # driven by last week's cached JS
+        h.setdefault("Cache-Control", "no-cache")
+        return resp
 
     # ---------------- meta
 
     @app.get("/api/health")
     def health():
-        return {"ok": True, "version": __version__,
-                "ollama": state.ollama.version() if state.ollama.up() else None}
+        v = state.ollama.version()
+        return {"ok": True, "version": __version__, "ollama": None if v == "?" else v}
 
     @app.post("/api/login")
     def login(body: LoginBody):
-        if hmac.compare_digest(body.token.strip(), current_token()):
+        if hmac.compare_digest(body.token.strip().encode(), current_token().encode()):
             r = JSONResponse({"ok": True})
-            r.set_cookie("qlab_token", current_token(), httponly=True, samesite="strict")
+            r.set_cookie("qlab_token", current_token(), httponly=True,
+                         samesite="strict", max_age=365 * 86400)
             return r
         return JSONResponse({"ok": False}, 401)
 
@@ -404,8 +459,9 @@ def create_app(cfg: Config | None = None) -> FastAPI:
             "app": "quantlab", "version": __version__,
             "motto": "Unmagic AI",
             "concepts": {
-                "tabs": "learning path: start → tokens → neuron → grow → "
-                        "anatomy → generate → hardware",
+                "tabs": "14 lessons, one hash route each: #/start #/tokens "
+                        "#/chat #/neuron #/grow #/anatomy #/generate #/hardware "
+                        "#/think #/truth #/shape #/inject #/scale #/clinic",
                 "teach_model": "smallest installed model, used for demos",
                 "measure": "VRAM experiment — real nvidia-smi delta around "
                            "a model load",
@@ -416,6 +472,7 @@ def create_app(cfg: Config | None = None) -> FastAPI:
                 "GET /api/hw": "detected hardware + runner VRAM",
                 "GET /api/models": "local models + arch + resident state + teach_model",
                 "GET /api/models/{name}/arch": "architecture detail",
+                "GET /api/models/{name}/weights": "?n= → real weights read from the file",
                 "POST /api/chat": "{model, messages, options} → reply + metrics",
                 "POST /api/gen": "{model, prompt, options, logprobs} → text + ids + probs",
                 "POST /api/gen/stream": "same, NDJSON streamed token-by-token",
@@ -458,11 +515,11 @@ def create_app(cfg: Config | None = None) -> FastAPI:
     def hardware():
         hw = detect(state.cfg)
         env = ollama_server_env(state.cfg.ollama_conf)
+        v = state.ollama.version()
         return {**hw.to_dict(),
                 "ollama_env": env,
                 "runner_vram": runner_vram(),
-                "ollama_version": state.ollama.version(),
-                "ollama_up": state.ollama.up()}
+                "ollama_version": v, "ollama_up": v != "?"}
 
     # ---------------- models
 
@@ -492,8 +549,7 @@ def create_app(cfg: Config | None = None) -> FastAPI:
                 "loaded": canon_name(name) in ps_names,
             })
         return {"models": rows,
-                "teach_model": registry_name(state.teach_model() or "")
-                if state.teach_model() else None,
+                "teach_model": registry_name(state.teach_model() or "") or None,
                 "ps": [{"name": p.get("name"),
                         "size_gib": round((p.get("size") or 0) / 1024 ** 3, 2),
                         "vram_gib": round((p.get("size_vram") or 0) / 1024 ** 3, 2),
@@ -510,6 +566,20 @@ def create_app(cfg: Config | None = None) -> FastAPI:
             return JSONResponse({"error": f"ollama HTTP {e.response.status_code}"}, 502)
         except Exception as e:
             return JSONResponse({"error": str(e)[:300]}, 502)
+
+    @app.get("/api/models/{name:path}/weights")
+    def model_weights(name: str, n: int = 512):
+        """The first n numbers of one attention matrix, read off the disk."""
+        if not model_name_ok(name):
+            return JSONResponse({"error": "invalid name"}, 400)
+        root = ollama_server_env(state.cfg.ollama_conf).get("OLLAMA_MODELS", "")
+        path = weights.blob_path(name, root) if root else None
+        if not path:
+            return JSONResponse({"error": "no readable model file"}, 404)
+        try:
+            return weights.sample(path, max(16, min(4096, n)))
+        except (OSError, ValueError, KeyError, struct.error) as e:
+            return JSONResponse({"error": f"can't read this file: {e}"[:300]}, 422)
 
     @app.get("/api/ps")
     def ps():
@@ -534,7 +604,7 @@ def create_app(cfg: Config | None = None) -> FastAPI:
             return JSONResponse({"error": "no messages"}, 400)
         try:
             r = state.ollama.chat(body.model, msgs,
-                                  options=_clean_options(body.options),
+                                  options=state.options(body.model, body.options),
                                   keep_alive=body.keep_alive
                                   if body.keep_alive is not None
                                   else state.cfg.keep_alive,
@@ -556,7 +626,8 @@ def create_app(cfg: Config | None = None) -> FastAPI:
             return JSONResponse({"error": "prompt too long"}, 400)
         try:
             r = state.ollama.generate(
-                body.model, body.prompt, options=_clean_options(body.options),
+                body.model, body.prompt,
+                options=state.options(body.model, body.options),
                 logprobs=max(0, min(20, body.logprobs)),
                 keep_alive=body.keep_alive, raw=body.raw)
             out = {"response": r.get("response") or "",
@@ -580,7 +651,7 @@ def create_app(cfg: Config | None = None) -> FastAPI:
             try:
                 for ev in state.ollama.generate_stream(
                         body.model, body.prompt,
-                        options=_clean_options(body.options),
+                        options=state.options(body.model, body.options),
                         logprobs=max(0, min(20, body.logprobs)),
                         keep_alive=body.keep_alive, raw=body.raw):
                     yield json.dumps(ev) + "\n"
@@ -608,10 +679,11 @@ def create_app(cfg: Config | None = None) -> FastAPI:
         name = body.name.strip()
         if not model_name_ok(name):
             return JSONResponse({"error": "invalid name"}, 400)
-        cur = state.pulls.get(name)
-        if cur and cur.get("status") not in ("done", "error", "stale"):
-            return {"ok": True, "already_pulling": True}
-        state.pulls[name] = {"status": "starting", "pct": None}
+        with state.job_lock:
+            cur = state.pulls.get(name)
+            if cur and cur.get("status") not in ("done", "error"):
+                return {"ok": True, "already_pulling": True}
+            state.pulls[name] = {"status": "starting", "pct": None}
         threading.Thread(target=_pull_worker, args=(state, name),
                          daemon=True).start()
         return {"ok": True}
@@ -640,17 +712,21 @@ def create_app(cfg: Config | None = None) -> FastAPI:
 
     @app.post("/api/models/{name:path}/unload")
     def unload(name: str):
-        state.ollama.unload(name)
+        if not model_name_ok(name):
+            return JSONResponse({"error": "invalid name"}, 400)
+        if not state.ollama.unload(name):
+            return JSONResponse({"error": f"ollama refused to unload {name}"}, 502)
         return {"ok": True}
 
     @app.post("/api/measure")
     def measure(body: MeasureBody):
         if not model_name_ok(body.name):
             return JSONResponse({"error": "invalid name"}, 400)
-        if state.measure_job.get("running"):
-            return JSONResponse({"error": "a measurement is already running"},
-                                409)
-        state.measure_job = {"running": True, "started": time.time()}
+        with state.job_lock:
+            if state.measure_job.get("running"):
+                return JSONResponse({"error": "a measurement is already running"},
+                                    409)
+            state.measure_job = {"running": True, "started": time.time()}
         threading.Thread(
             target=_measure_worker,
             args=(state, body.name, body.clamped_ctx(), body.unload_after),
@@ -689,12 +765,22 @@ def create_app(cfg: Config | None = None) -> FastAPI:
     return app
 
 
-def serve(cfg: Config | None = None) -> None:
+def port_busy(port: int) -> bool:
+    import socket
+    with socket.socket() as s:
+        s.settimeout(0.5)
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def serve(cfg: Config | None = None, open_browser: bool = False) -> None:
     cfg = cfg or Config()
     app = create_app(cfg)
-    tok = ensure_token(cfg.conf_dir)
-    print(f"QuantLab → http://127.0.0.1:{cfg.port}", flush=True)
-    print(f"login → http://127.0.0.1:{cfg.port}/?token={tok}", flush=True)
+    login = f"http://127.0.0.1:{cfg.port}/?token={ensure_token(cfg.conf_dir)}"
+    print(f"QuantLab → http://127.0.0.1:{cfg.port}")
+    print(f"login → {login}", flush=True)
+    if open_browser:
+        import webbrowser
+        threading.Timer(0.8, webbrowser.open, (login,)).start()
     # open SSE connections hold the shutdown otherwise → zombie daemon;
     # closing the bus lets their tasks end before the graceful timeout
     class _Server(uvicorn.Server):

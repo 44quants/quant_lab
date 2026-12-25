@@ -129,7 +129,7 @@ export default async function render(root) {
 
     function stripHtml(r) {
       const lps = (r.logprobs || []).filter(x => x.token !== undefined);
-      if (!lps.length) return `<div class="dim" style="font-size:11px">${esc(r.response || r.error || "no answer")}</div>`;
+      if (!lps.length) return `<div class="dim" style="font-size:12px">${esc(r.response || r.error || "no answer")}</div>`;
       const confs = lps.map(x => Math.exp(x.logprob ?? -20));
       const mean = confs.reduce((s, c) => s + c, 0) / confs.length;
       const spans = lps.map((x, i) => {

@@ -1,55 +1,100 @@
 # QuantLab — Unmagic AI
 
-A hands-on lab that teaches how neural networks, ollama and local models
-really work — because AI isn't magic, it's a program (and a very large
-pile of numbers).
+A hands-on course that takes you from "it's a magic brain" to diagnosing sick
+model deployments. Everything runs on **your** machine against **your** local
+ollama: no account, no cloud, no framework, no build step.
+
+The numbers raining behind the title are not decoration. They are real weights,
+read out of a model file on your disk. Point at one and it tells you which.
+
+## Start
+
+You need [uv](https://docs.astral.sh/uv/), a running [ollama](https://ollama.com),
+and a browser. A GPU helps but is not required.
 
 ```bash
-uv run qlab serve    # → http://127.0.0.1:8402
-uv run qlab token    # prints the login URL / auth token
+git clone <repo> && cd quant_lab
+ollama pull smollm2:135m        # 0.3 GB, the perfect first model
+uv run qlab serve --open        # http://127.0.0.1:8402
 ```
 
-Eight tabs, beginner → expert (progress tracked as 26 quests):
+No model yet? The lab offers to pull one for you.
 
-1. **Start** — what a model actually is (a file of numbers) + your first
-   local chat.
-2. **Tokens** — text → numbers; real token ids and next-token
-   probabilities from a live model, plus the letter-counting blindfold test.
-3. **Chat** — the polite fiction: statelessness, transcript re-sending,
-   system-prompt personas, and the context desk where forgetting begins.
-4. **Neuron** — one neuron, weights, bias, activation — with sliders.
-5. **Grow** — train a tiny neural network in your browser; watch it learn.
-6. **Anatomy** — the transformer inside your real ollama models +
-   quantization lab.
-7. **Generate** — the token-by-token loop; temperature, seeds,
-   determinism, speed, hallucination.
-8. **Hardware** — where models live: VRAM, RAM, loading, and measuring
-   the real footprint with nvidia-smi.
+## The course
 
-## Auth / config / data
+14 lessons, 53 quests, four tracks:
 
-- Token at `~/.config/quantlab/token` (auto-generated); Bearer header or
-  `qlab_token` cookie, `/login` page.
-- Config `~/.config/quantlab/config.toml` (ollama_url, default_model,
-  port, keep_alive, extra_gpus).
-- Experiment journal + measurements: `~/.local/share/quantlab/qlab.db`
-  by default (`data_dir` in config.toml relocates it).
+| Track | Lessons | For |
+|---|---|---|
+| **Unmagic** | Start · Tokens · Chat · Neuron · Grow · Anatomy · Generate · Hardware | everyone, zero knowledge needed |
+| **Depth** | Think · Truth · Shape · Inject | the curious |
+| **Systems** | Scale | builders |
+| **Capstone** | Clinic | whoever finished the rest |
+
+Every lesson is a few real experiments. You **predict** first, then run it, then
+find out how wrong you were. A short level check closes each one, and it teaches
+instead of grading. Everything you measure is kept in **the Archive** and quoted
+back at you later.
+
+Some of it is cinema: what The Matrix, WarGames, Her, Ex Machina and friends got
+right about these machines, and what they got wrong. In *Grow* there is a WOPR
+that learns tic-tac-toe from nothing, for real, in a few seconds.
+
+## Keys
+
+`ctrl k` jump to a lesson · `[` `]` previous / next · `m` map · `a` Archive · `?` all of them
+
+## Run it as a service
+
+```bash
+uv run qlab service             # print the systemd user unit
+uv run qlab service install     # write, enable and start it
+loginctl enable-linger          # keep it alive after logout
+```
 
 ## CLI
 
 ```bash
-uv run qlab hw | models | ps | measurements
-uv run qlab pull <name> ; qlab load <name> [--ctx N] ; qlab unload <name>
-uv run qlab token ; qlab serve
+qlab serve [--port N] [--open]
+qlab token [--rotate]           # login URL; --rotate kills every old session
+qlab hw | models | ps | measurements
+qlab pull <name>
+qlab load <name> [--ctx N]
+qlab unload <name>
 ```
 
-## Tests / QA
+## Config
+
+`~/.config/quantlab/config.toml` (or `$XDG_CONFIG_HOME`), every key optional:
+
+```toml
+ollama_url    = "http://127.0.0.1:11434"
+port          = 8402
+default_model = ""       # teaching model; empty = smallest one that can talk
+lab_ctx       = 8192     # context when an experiment doesn't pick one
+keep_alive    = "10m"    # how long lab models stay in VRAM
+data_dir      = "~/.local/share/quantlab"   # journal + measurements (sqlite)
+```
+
+A model that is already loaded is used with the context it has, so the lab never
+reloads something another program is using. Quest progress lives in the browser;
+the journal lives in `data_dir`.
+
+The server listens on 127.0.0.1 only and wants a token (cookie or
+`Authorization: Bearer`) for everything but the login page and `/api/health`.
+`GET /api/agent` describes the whole API to scripts and agents.
+
+## Develop
 
 ```bash
+uv run python -m unittest tests/test_core.py    # backend, no ollama needed
 for f in qlab/web/*.js; do node --check "$f"; done
-uv run python tests/shot.py [WxH] [tab...]   # screenshots → tests/shots/
-uv run python tests/func.py                  # scripted click-through
+uv run python tests/shot.py [WxH] [tab...]      # screenshots → tests/shots/
+uv run python tests/func.py                     # clicks through every experiment
 ```
 
-Same stack as QuantFit/QuantFlow/QuantSieve: FastAPI + sqlite + vanilla
-JS + SVG, no JS dependencies.
+The browser drivers need chromium + chromedriver; `QLAB_URL` points them at a
+daemon elsewhere. FastAPI, sqlite, vanilla JS, SVG. View source is part of the
+course. Read `AGENTS.md` before adding a lesson.
+
+Siblings: [quant_fit](../quant_fit) (will it fit?) · [quant_flow](../quant_flow) (agent flows)

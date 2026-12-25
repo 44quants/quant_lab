@@ -35,7 +35,7 @@ export default async function render(root) {
               `<option value="${k}"${k === "sigmoid" ? " selected" : ""}>${v.label}</option>`).join("")}</select>
           </div>
           <svg class="fn-plot" id="fplot" viewBox="0 0 300 160"></svg>
-          <div class="dim" style="font-size:11px;margin-top:6px">Without the squish,
+          <div class="dim" style="font-size:12px;margin-top:6px">Without the squish,
             any stack of layers collapses into one linear function — all of deep
             learning lives in this little curve.</div>
         </div>

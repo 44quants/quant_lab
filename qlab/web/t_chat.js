@@ -92,7 +92,7 @@ export default async function render(root) {
         message, the transcript already contains a secret instruction — the
         <span class="w">system prompt</span> — telling it who to be. You never
         see it in normal apps. That's the whole difference between a pirate
-        and a poet. <span class="dim" style="font-size:11px">And notice whose
+        and a poet. <span class="dim" style="font-size:12px">And notice whose
         interests it can serve: in Alien, the science officer follows
         <b>special order 939</b> — bring back the specimen, <i>crew expendable</i> —
         a hidden first line written by the company, not the crew. Every commercial
@@ -133,7 +133,7 @@ export default async function render(root) {
           </div>
           <div class="chat-metrics" id="cc-met"></div>
         </div>
-        <div class="dim mono" id="cc-cap" style="font-size:10.5px;margin-top:8px">
+        <div class="dim mono" id="cc-cap" style="font-size:11.5px;margin-top:8px">
           transcript panel: waiting for your first send</div>
         <div class="script" id="cc-script"></div>` : ollamaGuard()}
       </div>
@@ -158,7 +158,7 @@ export default async function render(root) {
           <button id="pa-go" class="primary">ask with this hidden line</button>
         </div>
         <div class="gen-out" id="pa-out" style="margin-top:10px"><span class="dim">the answer appears here</span></div>
-        <div class="dim" style="font-size:10.5px;margin-top:6px">same model as the
+        <div class="dim" style="font-size:11.5px;margin-top:6px">same model as the
           inspector — only the invisible line changed. That line <i>is</i> the personality.<br>
           Interstellar's <b>TARS</b> has an honesty dial — 90%, adjustable mid-flight.
           A system prompt is that dial, written in words. Nobody reaches inside the
@@ -193,9 +193,9 @@ export default async function render(root) {
            "it forgets, and honestly says it doesn't know",
            "it forgets, yet confidently invents an answer"])}
         <div class="btn-row"><button id="dk-go" class="primary" disabled>plant the secret, bury it, ask</button>
-          <span class="dim" id="dk-arm" style="font-size:10.5px;align-self:center">predict above to arm the experiment</span></div>
+          <span class="dim" id="dk-arm" style="font-size:11.5px;align-self:center">predict above to arm the experiment</span></div>
         <div id="dk-res" style="margin-top:8px"></div>
-        ${native ? `<div class="dim" style="font-size:10.5px;margin-top:4px">${esc(QL.teach)}'s
+        ${native ? `<div class="dim" style="font-size:11.5px;margin-top:4px">${esc(QL.teach)}'s
           real desk holds <b class="acc">${fmt.num(native)}</b> tokens — you're borrowing a tiny one on purpose.</div>` : ""}` : ollamaGuard()}
       </div>
     </div>

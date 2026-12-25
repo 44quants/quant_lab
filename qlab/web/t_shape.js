@@ -104,7 +104,7 @@ export default async function render(root) {
           <div class="pipe-stage"><div class="ps-t">4 · distill</div>
             <div class="ps-b">a big teacher's <i>outputs</i> become a small student's training data. How small models got good.</div></div>
         </div>
-        <div class="dim" style="font-size:10px;margin:2px 0 8px">SFT = supervised
+        <div class="dim" style="font-size:11.5px;margin:2px 0 8px">SFT = supervised
           fine-tuning · RLHF = reinforcement learning from human feedback</div>
         <p><b>Alignment is statistical, never absolute.</b> Nothing in the
         weights is a rule — it's a pressure. Refusals, politeness, "as an AI
@@ -166,15 +166,15 @@ export default async function render(root) {
           <label style="width:auto">prompt</label>
           <select id="rm-prompt" style="flex:1">${JUDGE_PROMPTS.map(p => `<option>${esc(p)}</option>`).join("")}</select>
           <button id="rm-deal" class="primary" style="margin-left:auto">deal two answers</button></div>
-        <div class="judge-grid" id="rm-cards"><div class="dim" style="font-size:11px;grid-column:1/-1">
+        <div class="judge-grid" id="rm-cards"><div class="dim" style="font-size:12px;grid-column:1/-1">
           press «deal two answers» — then click the better card. Repeat 4+ times.</div></div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px" class="rm-bottom">
           <div>
-            <h3 style="font-size:11px">what your clicks taught it <span class="dim" id="rm-n">— 0 judgments</span></h3>
+            <h3 style="font-size:12px">what your clicks taught it <span class="dim" id="rm-n">— 0 judgments</span></h3>
             <div class="rm-weights" id="rm-weights"></div>
           </div>
           <div>
-            <h3 style="font-size:11px">best-of-4 showdown <span class="dim">— unlocks after 4 judgments</span></h3>
+            <h3 style="font-size:12px">best-of-4 showdown <span class="dim">— unlocks after 4 judgments</span></h3>
             <div class="btn-row"><button id="rm-bo4" disabled>deal 4, let MY reward model pick</button></div>
             <div id="rm-bo4-out" style="margin-top:8px"></div>
           </div>
@@ -196,7 +196,7 @@ export default async function render(root) {
         <div class="ctl-row"><label>teacher</label>${modelPick("dc-teacher", { value: teacherDefault })}
           <label style="width:auto">student</label>${modelPick("dc-student")}
           <button id="dc-go" class="primary" style="margin-left:auto">run the copy machine</button></div>
-        <div id="dc-prog" class="dim mono" style="font-size:10.5px;min-height:15px"></div>
+        <div id="dc-prog" class="dim mono" style="font-size:11.5px;min-height:15px"></div>
         <div id="dc-out" style="margin-top:8px"></div>` : ollamaGuard()}
       </div>
     </div>
@@ -304,7 +304,7 @@ export default async function render(root) {
         paintWeights();
         if (judgments === 4) {
           toast("4 judgments — the showdown is unlocked", "");
-          cards.insertAdjacentHTML("beforeend", `<div class="learn" style="grid-column:1/-1;font-size:11.5px">
+          cards.insertAdjacentHTML("beforeend", `<div class="learn" style="grid-column:1/-1;font-size:12.5px">
             look at the weights below — <b>that is your taste, as math</b>. Real RLHF collects
             millions of these clicks from paid annotators and learns them into a neural net.
             Same loop, bigger numbers.</div>`);
@@ -341,7 +341,7 @@ export default async function render(root) {
           ${c === best ? "★ its pick" : ""}</div>
         <div class="jtxt" style="max-height:80px">${esc(c.text.slice(0, 400)) || "(empty)"}</div>
       </div>`).join("") + `
-      <div class="learn" style="font-size:11.5px;margin-top:6px"><b>Now the uncomfortable part.</b>
+      <div class="learn" style="font-size:12.5px;margin-top:6px"><b>Now the uncomfortable part.</b>
         Would <i>you</i> have picked the same one? If yes — congratulations, you are
         replaceable by 6 multiplications. If no — the reward model learned a
         <b>shortcut</b>: some cheap feature (length? structure? excitement?) that
@@ -412,12 +412,12 @@ export default async function render(root) {
       const cLen = closeness(stN.chars, stF.chars, stT.chars);
       const cStruct = closeness(stN.lines + stN.bullets * 2, stF.lines + stF.bullets * 2, stT.lines + stT.bullets * 2);
       out.innerHTML = `
-        <div class="dim mono" style="font-size:10px;margin:4px 0 6px">the stolen dataset —
+        <div class="dim mono" style="font-size:11.5px;margin:4px 0 6px">the stolen dataset —
           ${DIST_PROBES.length} answers the teacher never agreed to share:</div>
         <div class="cmp" style="margin-bottom:12px">${probes.map(p => `
           <div class="card"><div class="cmp-h">${esc(p.q)}</div>
           <div class="cmp-b" style="max-height:90px">${esc(p.a.slice(0, 300))}</div></div>`).join("")}</div>
-        <div class="dim mono" style="font-size:10px;margin:4px 0 6px">now the unseen 4th question — <b>${esc(DIST_HELDOUT)}</b>:</div>
+        <div class="dim mono" style="font-size:11.5px;margin:4px 0 6px">now the unseen 4th question — <b>${esc(DIST_HELDOUT)}</b>:</div>
         <div class="duel">
           <div class="duel-col"><div class="duel-h">student, naked</div>
             <div class="duel-b">${esc((naked.response || "").trim())}

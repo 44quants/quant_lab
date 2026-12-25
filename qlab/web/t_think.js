@@ -117,7 +117,7 @@ export default async function render(root) {
            "thinking out loud does better",
            "silent does better — reasoning just adds noise"])}
         <div class="btn-row"><button id="tk-go" class="primary" disabled>run both exams</button>
-          <span class="dim mono" id="tk-tally" style="font-size:10.5px;align-self:center"></span></div>
+          <span class="dim mono" id="tk-tally" style="font-size:11.5px;align-self:center"></span></div>
         <div class="duel" id="tk-out" style="margin-top:10px">
           <div class="duel-col"><div class="duel-h">⚡ silent — one pass</div>
             <div class="duel-b" id="tk-direct"><span class="dim">the instant answer appears here</span></div></div>
@@ -145,7 +145,7 @@ export default async function render(root) {
           weighs that hidden scratchpad against the visible answer.
           <button class="primary" data-pull="qwen3.5:4b" style="margin-top:10px">
             pull qwen3.5:4b — 3.3 GB, a native thinker</button>
-          <div class="dim" style="font-size:10.5px;margin-top:6px">optional — the rest of the tab works without it</div></div>
+          <div class="dim" style="font-size:11.5px;margin-top:6px">optional — the rest of the tab works without it</div></div>
       </div>` : "")}
 
     </div>

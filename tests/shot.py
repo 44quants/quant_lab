@@ -2,6 +2,7 @@
 Usage: uv run python tests/shot.py [WxH] [tab...]
 e.g. `shot.py 840x700 tokens neuron` shoots at a 840px-wide window.
 """
+import os
 import sys, time
 from pathlib import Path
 from selenium import webdriver
@@ -9,7 +10,7 @@ from selenium.webdriver.chrome.options import Options
 from selenium.webdriver.chrome.service import Service
 from selenium.webdriver.common.by import By
 
-BASE = "http://127.0.0.1:8402"
+BASE = os.environ.get("QLAB_URL", "http://127.0.0.1:8402")
 OUT = Path(__file__).parent / "shots"
 OUT.mkdir(exist_ok=True)
 TOKEN = Path("~/.config/quantlab/token").expanduser().read_text().strip()

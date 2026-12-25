@@ -34,8 +34,14 @@ class DB:
         self._lock = threading.Lock()
         self._con = sqlite3.connect(str(path), check_same_thread=False)
         self._con.row_factory = sqlite3.Row
-        with self._con:
+        with self._lock, self._con:
+            self._con.execute("PRAGMA journal_mode=WAL")
+            self._con.execute("PRAGMA synchronous=NORMAL")
             self._con.executescript(SCHEMA)
+
+    def _all(self, sql: str, args: tuple = ()) -> list[dict]:
+        with self._lock:         # one connection, many request threads
+            return [self._row(r) for r in self._con.execute(sql, args).fetchall()]
 
     def add_measurement(self, model: str, ctx: int | None, kind: str,
                         data: dict) -> int:
@@ -46,10 +52,8 @@ class DB:
             return cur.lastrowid
 
     def measurements(self, limit: int = 60) -> list[dict]:
-        rows = self._con.execute(
-            "SELECT * FROM measurements ORDER BY id DESC LIMIT ?",
-            (limit,)).fetchall()
-        return [self._row(r) for r in rows]
+        return self._all("SELECT * FROM measurements ORDER BY id DESC LIMIT ?",
+                         (limit,))
 
     def add_journal(self, tab: str, kind: str, data: dict) -> int:
         with self._lock, self._con:
@@ -59,9 +63,7 @@ class DB:
             return cur.lastrowid
 
     def journal(self, limit: int = 100) -> list[dict]:
-        rows = self._con.execute(
-            "SELECT * FROM journal ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
-        return [self._row(r) for r in rows]
+        return self._all("SELECT * FROM journal ORDER BY id DESC LIMIT ?", (limit,))
 
     @staticmethod
     def _row(r: sqlite3.Row) -> dict:

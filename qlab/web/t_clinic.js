@@ -260,7 +260,7 @@ export default async function render(root) {
     });
     fb.innerHTML = `<div class="case-rx">
       <div class="case-rx-h">prescription</div>${esc(c.rx)}
-      <div class="dim" style="margin-top:6px;font-size:11px">the concept: <a href="#/${c.back}">${esc(c.backLabel)}</a></div>
+      <div class="dim" style="margin-top:6px;font-size:12px">the concept: <a href="#/${c.back}">${esc(c.backLabel)}</a></div>
     </div>`;
     if (fresh && state.solved.size === CASES.length) graduate();
   }
@@ -285,12 +285,12 @@ export default async function render(root) {
       one integrated reflex. That's what "expert" actually means here.</p>
       ${ev.length ? `<div class="grad-ev"><div class="syn-h">and the evidence was yours:</div>
         ${ev.map(x => `<div class="syn-item"><span class="syn-check" style="color:var(--green)">✓</span>${x}</div>`).join("")}
-        <div class="dim" style="font-size:11px;margin-top:6px">these numbers came off your own bench, from your own runs — not from a textbook.</div></div>` : ""}
+        <div class="dim" style="font-size:12px;margin-top:6px">these numbers came off your own bench, from your own runs — not from a textbook.</div></div>` : ""}
       <p style="margin-top:10px">The machines will keep changing. The physics won't:
       desks stay finite, confidence stays fluency, decode stays serial,
       bandwidth stays king. You now think in the layer where the truth lives.</p>
       <div class="big-q">unmagic — complete.</div>
-      <p class="dim" style="font-size:12px;margin-top:8px">In the Matrix there's a
+      <p class="dim" style="font-size:13px;margin-top:8px">In the Matrix there's a
       seat nobody writes songs about: the operator's — staring at falling glyphs,
       reading meaning where everyone else sees noise. <i>"I don't even see the
       code anymore."</i> That chair is yours now. Welcome, operator.</p>
@@ -304,7 +304,7 @@ export default async function render(root) {
           <span class="grad-term-w">the raw API — every tool you'll ever use is this, dressed up</span></div>
         <div class="grad-term-row"><span class="grad-term-cmd">qlab ps · qlab measurements</span>
           <span class="grad-term-w">this lab's own terminal face — the bench leaves the browser entirely</span></div>
-        <div class="dim" style="font-size:10.5px;margin-top:7px">nothing here was ever magic or locked in:
+        <div class="dim" style="font-size:11.5px;margin-top:7px">nothing here was ever magic or locked in:
           the browser was a lens, the machine was yours the whole time.</div>
       </div>
     </div>`;

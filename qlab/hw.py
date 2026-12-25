@@ -16,8 +16,10 @@ import json
 import os
 import platform
 import re
+import shlex
 import shutil
 import subprocess
+import time
 from dataclasses import dataclass, field, asdict
 from pathlib import Path
 
@@ -32,6 +34,9 @@ class Gpu:
     used_gb: float = 0.0          # already occupied (desktop, other models…)
     vendor: str = "nvidia"        # nvidia | amd | intel | other
     util_pct: float | None = None # SM utilisation 0-100 (None when unknown)
+    power_w: float | None = None  # board draw right now
+    power_limit_w: float | None = None
+    temp_c: float | None = None
     bus_id: str = ""
     virtual: bool = False         # config.toml extra_gpus entry — not measurable
 
@@ -72,11 +77,34 @@ def _run(argv: list[str], timeout: int = 10) -> str | None:
         return None
 
 
+_memo: dict[str, tuple[float, object]] = {}
+
+
+def _cached(key: str, ttl: float, fn):
+    """Facts that don't change between two frames — cpu model, unit env,
+    gpu uuids. Probing them costs a subprocess each."""
+    hit = _memo.get(key)
+    now = time.monotonic()
+    if hit and now - hit[0] < ttl:
+        return hit[1]
+    val = fn()
+    _memo[key] = (now, val)
+    return val
+
+
+def _num(s: str) -> float | None:
+    """nvidia-smi prints [N/A] / [Not Supported] for what a board lacks."""
+    try:
+        return float(s)
+    except ValueError:
+        return None
+
+
 # ---------------------------------------------------------------- GPUs
 
-# ollama runner process names — llama-server holds every model's VRAM;
-# matching these in nvidia-smi compute-apps gives the MEASURED model
-# footprint that /api/ps size_vram under-reports on multi-blob archs
+# inference runner process names — llama-server holds model VRAM for both
+# ollama and standalone llama.cpp servers. Runtime providers decide which
+# process belongs to which runtime; this layer only measures bytes.
 RUNNER_COMMS = ("ollama", "llama-server", "llama_server", "rocm", "runner")
 
 
@@ -93,22 +121,24 @@ def _runner_model_arg(pid: int) -> str:
     return ""
 
 
+def _gpu_uuids() -> dict[str, int]:
+    out = _run(["nvidia-smi", "--query-gpu=index,uuid",
+                "--format=csv,noheader,nounits"]) or ""
+    idx = {}
+    for line in out.strip().splitlines():
+        i, _, u = line.partition(",")
+        if u.strip() and i.strip().isdigit():
+            idx[u.strip()] = int(i)
+    return idx
+
+
 def runner_procs() -> list[dict]:
-    """Per (pid, gpu) rows of VRAM held by ollama runner processes —
-    ground truth /api/ps size_vram lacks on multi-blob archs.
-    'blob' is the --model arg basename (sha256-…) for manifest mapping."""
+    """Per (pid, gpu) rows of VRAM held by inference runner processes.
+    'blob' is the --model arg basename (sha256-…) used by the ollama
+    provider for manifest mapping; standalone llama.cpp uses the pid."""
     if not shutil.which("nvidia-smi"):
         return []
-    umap = _run(["nvidia-smi", "--query-gpu=index,uuid",
-                 "--format=csv,noheader,nounits"]) or ""
-    idx = {}
-    for line in umap.strip().splitlines():
-        i, _, u = line.partition(",")
-        if u.strip():
-            try:
-                idx[u.strip()] = int(i.strip())
-            except ValueError:
-                pass
+    idx = _cached("gpu_uuids", 60, _gpu_uuids)
     out = _run(["nvidia-smi",
                 "--query-compute-apps=gpu_uuid,pid,process_name,used_memory",
                 "--format=csv,noheader,nounits"]) or ""
@@ -138,7 +168,7 @@ def runner_procs() -> list[dict]:
 
 
 def runner_vram() -> dict[int, float]:
-    """Per-GPU GiB held by ollama runner processes (NVIDIA only)."""
+    """Per-GPU GiB held by discovered inference runners (NVIDIA only)."""
     per: dict[int, float] = {}
     for r in runner_procs():
         per[r["index"]] = per.get(r["index"], 0) + r["gib"]
@@ -149,22 +179,22 @@ def _nvidia_gpus() -> list[Gpu]:
     if not shutil.which("nvidia-smi"):
         return []
     out = _run(["nvidia-smi",
-                "--query-gpu=index,name,memory.total,memory.used,utilization.gpu,pci.bus_id",
+                "--query-gpu=index,name,memory.total,memory.used,utilization.gpu,pci.bus_id,"
+                "power.draw,power.limit,temperature.gpu",
                 "--format=csv,noheader,nounits"])
     gpus = []
     for line in (out or "").strip().splitlines():
         parts = [p.strip() for p in line.split(",")]
-        if len(parts) < 4:
+        if len(parts) < 9:
             continue
         try:
-            util = float(parts[4]) if len(parts) > 4 and parts[4] not in ("N/A", "") else None
             gpus.append(Gpu(
                 index=int(parts[0]), name=parts[1],
                 vram_gb=round(float(parts[2]) / 1024, 1),
-                used_gb=round(float(parts[3]) / 1024, 2),
-                vendor="nvidia",
-                util_pct=util,
-                bus_id=parts[5] if len(parts) > 5 else ""))
+                used_gb=round((_num(parts[3]) or 0) / 1024, 2),
+                vendor="nvidia", util_pct=_num(parts[4]), bus_id=parts[5],
+                power_w=_num(parts[6]), power_limit_w=_num(parts[7]),
+                temp_c=_num(parts[8])))
         except ValueError:
             continue
     return gpus
@@ -194,9 +224,9 @@ def _amd_gpus() -> list[Gpu]:
             if "product" in kl or "card series" in kl or "card model" in kl:
                 name = str(v).strip()
             elif "total memory" in kl and "vram" in kl:
-                total = float(v) / 1024**3
+                total = (_num(str(v)) or 0) / 1024**3
             elif "used memory" in kl and "vram" in kl:
-                used = float(v) / 1024**3
+                used = (_num(str(v)) or 0) / 1024**3
             elif "gpu use" in kl or "use (%)" in kl:
                 try:
                     util = float(str(v).replace("%", ""))
@@ -229,6 +259,7 @@ def detect_gpus(cfg: Config | None = None) -> list[Gpu]:
         base = len(gpus)
         for i, g in enumerate(cfg.extra_gpus):
             gpus.append(Gpu(index=base + i, name=g.name, vram_gb=g.vram_gb,
+                            used_gb=g.reserve_gb,
                             vendor="other", virtual=True))
     return gpus
 
@@ -304,9 +335,38 @@ def _cpu_load() -> tuple[float, tuple[float, float, float]]:
     return round(pct, 1), tuple(round(x, 2) for x in la)
 
 
+def _unit_env() -> dict[str, str]:
+    """OLLAMA_* from the systemd unit and its drop-ins — where the official
+    Linux installer tells people to put them."""
+    out = _run(["systemctl", "show", "ollama", "-p", "Environment", "--value"], 5) or ""
+    try:
+        words = shlex.split(out)
+    except ValueError:
+        words = out.split()
+    return dict(w.split("=", 1) for w in words
+                if w.startswith("OLLAMA_") and "=" in w)
+
+
+# where the server keeps blobs when OLLAMA_MODELS is not set
+_MODEL_DIRS = ("~/.ollama/models", "/usr/share/ollama/.ollama/models",
+               "/var/lib/ollama/.ollama/models", "/var/lib/ollama")
+
+
+def _default_models_dir() -> str:
+    for d in _MODEL_DIRS:
+        p = Path(d).expanduser()
+        try:
+            if (p / "manifests").is_dir() or (p / "manifests-v2").is_dir():
+                return str(p)
+        except OSError:          # not ours to read
+            continue
+    return ""
+
+
 def _ollama_env(conf_path: str) -> dict[str, str]:
-    """Server env vars from /etc/ollama.conf (world-readable on most setups)."""
-    env: dict[str, str] = {}
+    """Server env: systemd unit, then the EnvironmentFile on top (systemd's
+    own precedence), then a guess for the models dir."""
+    env = dict(_cached("unit_env", 30, _unit_env))
     try:
         for line in Path(conf_path).read_text().splitlines():
             line = line.strip()
@@ -315,14 +375,10 @@ def _ollama_env(conf_path: str) -> dict[str, str]:
                 env[k.strip()] = v.strip().strip('"').strip("'")
     except OSError:
         pass
-    # models dir — server runs as User=ollama so we read the unit env too
-    for cand in (env.get("OLLAMA_MODELS"),
-                 _run(["systemctl", "show", "ollama", "-p", "Environment"], 5) or ""):
-        if not cand:
-            continue
-        m = re.search(r"OLLAMA_MODELS=(\S+)", cand) or re.match(r"^(\S+)$", cand)
-        if m and not env.get("OLLAMA_MODELS"):
-            env["OLLAMA_MODELS"] = m.group(1)
+    if not env.get("OLLAMA_MODELS"):
+        found = _cached("models_dir", 30, _default_models_dir)
+        if found:
+            env["OLLAMA_MODELS"] = found
     return env
 
 
@@ -332,7 +388,7 @@ def detect(cfg: Config | None = None) -> Hardware:
     hw.gpus = detect_gpus(cfg)
     hw.ram_total_gb, hw.ram_used_gb = _meminfo()
     hw.ram_total_gb, hw.ram_used_gb = round(hw.ram_total_gb, 1), round(hw.ram_used_gb, 1)
-    hw.cpu_name, hw.cpu_cores, hw.cpu_threads = _cpu()
+    hw.cpu_name, hw.cpu_cores, hw.cpu_threads = _cached("cpu", 3600, _cpu)
     hw.cpu_pct, (hw.load1, hw.load5, hw.load15) = _cpu_load()
     hw.os_name = f"{platform.system()} {platform.release()}".strip()
     env = _ollama_env(cfg.ollama_conf)

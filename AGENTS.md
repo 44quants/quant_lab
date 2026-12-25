@@ -23,7 +23,8 @@ need a reason.
   running daemons on the next request, no restart).
 - **Manifest**: `GET /api/agent` — endpoints + concepts in one JSON.
 - **Config**: `~/.config/quantlab/config.toml` — ollama_url,
-  default_model, port, keep_alive, extra_gpus (fake GPUs for layout).
+  default_model, port, keep_alive, lab_ctx, extra_gpus (fake GPUs for layout).
+  XDG_CONFIG_HOME / XDG_DATA_HOME are honored.
 - **DB**: `~/.local/share/quantlab/qlab.db` by default — relocatable via
   `data_dir` in config.toml.
   `journal` (experiment
@@ -45,7 +46,8 @@ need a reason.
 ```bash
 uv run qlab hw | models | ps | measurements
 uv run qlab pull <name> ; qlab load <name> [--ctx N] ; qlab unload <name>
-uv run qlab token ; qlab serve
+uv run qlab token ; qlab serve [--port N] [--open]
+uv run qlab service [show|install|uninstall]   # systemd user unit
 ```
 
 ## API essentials
@@ -55,6 +57,7 @@ TOKEN=$(cat ~/.config/quantlab/token); H="Authorization: Bearer $TOKEN"
 curl -H "$H" :8402/api/hw            # GPUs/RAM/CPU/disk + runner VRAM
 curl -H "$H" :8402/api/models        # installed + quant + resident flag
 curl -H "$H" ':8402/api/models/<name>/arch'   # GGUF-derived arch summary
+curl -H "$H" ':8402/api/models/<name>/weights?n=512'  # real weights off the disk
 curl -H "$H" -X POST :8402/api/gen -d '{"model":"smollm2:135m","prompt":"hi","options":{"num_predict":16},"logprobs":5}'
                                      # → text + token ids + top_logprobs
 curl -N -H "$H" -X POST :8402/api/gen/stream -d '{...}'   # NDJSON token stream
@@ -72,6 +75,22 @@ curl -N -H "$H" :8402/api/events     # SSE: pull/measure progress
 
 ## Conventions / gotchas
 
+- **Context**: `State.options()` fills in `num_ctx` for every chat/gen call that
+  doesn't state one — the resident model's own context if it is loaded, else
+  `lab_ctx`. ollama reloads on any num_ctx mismatch, and its default can be the
+  full native window; never bypass this helper.
+- **Real weights**: `weights.py` parses the GGUF tensor table and decodes a few
+  KB of one attention matrix (F32/F16/BF16/Q8_0/Q4_0/Q4_K). `rain.js` draws
+  them. If the file isn't readable the rain is random AND THE CAPTION SAYS SO —
+  keep that honesty.
+- **Joshua** (`joshua.js`) is a genuine tabular self-play learner, not an
+  animation; opened by `[data-joshua]` in Grow's WarGames reel or the palette.
+  It must stay unbeatable after training. It journals, and awards no quest.
+- **Router**: each visit renders into its own `.page` box, so a slow lesson the
+  student already left can't paint over the next one. Use the `root` you are
+  given, not `document`. `cleanup(fn)` may be called several times.
+- **Nav** shows one group per track, only the current one unfolded. `ui.js` holds
+  the palette and shortcut sheet (shared with quant_fit).
 - **Restart pattern**: `pkill -f 'qlab [s]erve'` — a plain `qlab serve`
   pattern self-matches the invoking shell's cmdline and kills it
   (learned the hard way).
