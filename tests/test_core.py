@@ -4,6 +4,7 @@ uv run python -m unittest tests/test_core.py
 """
 import asyncio
 import os
+import re
 import stat
 import tempfile
 import unittest
@@ -97,6 +98,15 @@ class Http(Base):
         self.assertEqual(self.c.get("/api/journal", headers=self.h).status_code, 200)
         self.assertEqual(self.c.get("/api/journal", headers={**self.h, "Host": "evil.example"}).status_code, 403)
         self.assertEqual(self.c.post("/api/journal", json={}, headers={**self.h, "Origin": "http://evil.example"}).status_code, 403)
+
+    def test_page_links_versioned_assets(self):
+        """A cached script of an older release must not run on a newer page."""
+        html = self.c.get("/", headers=self.h).text
+        links = re.findall(r'(?:src|href)="(/[^"#]+)"', html)
+        self.assertGreater(len(links), 3)
+        for link in links:
+            self.assertRegex(link, r"^/v-[0-9a-f]{8}/")
+            self.assertEqual(self.c.get(link).status_code, 200, link)
 
     def test_open_assets_and_headers(self):
         for p in ("/app.js", "/style.css", "/ui.js"):

@@ -14,24 +14,22 @@ import json
 import struct
 import threading
 import time
-from pathlib import Path
 from typing import Any
 
 import httpx
 import uvicorn
 from fastapi import FastAPI, Request
-from fastapi.responses import (FileResponse, JSONResponse, RedirectResponse,
+from fastapi.responses import (JSONResponse, RedirectResponse,
                                StreamingResponse)
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, field_validator
 
+from .webui import Assets, page
 from . import __version__, weights
 from .config import Config, ensure_token
 from .db import DB
 from .hw import _cached, detect, detect_gpus, ollama_server_env, runner_vram
 from .ollama import (OllamaClient, model_name_ok, registry_name, canon_name)
 
-WEB = Path(__file__).parent / "web"
 
 _OPT_KEYS = {"temperature": float, "top_p": float, "top_k": int,
              "seed": int, "num_predict": int, "num_ctx": int,
@@ -451,7 +449,7 @@ def create_app(cfg: Config | None = None) -> FastAPI:
 
     @app.get("/login")
     def login_page():
-        return FileResponse(WEB / "login.html")
+        return page("login.html")
 
     @app.get("/api/agent")
     def agent_manifest():
@@ -759,9 +757,9 @@ def create_app(cfg: Config | None = None) -> FastAPI:
 
     @app.get("/")
     def index():
-        return FileResponse(WEB / "index.html")
+        return page("index.html")
 
-    app.mount("/", StaticFiles(directory=str(WEB)), name="static")
+    app.mount("/", Assets(), name="static")
     return app
 
 
