@@ -1,6 +1,6 @@
 /* Tab 7 — Hardware: where models physically live. Load/unload for real,
    and measure what a load costs in VRAM. */
-import { QL, esc, h, get, post, fmt, labHead, synthesis, modelPick, PROG, toast,
+import { QL, reel, esc, h, get, post, fmt, labHead, synthesis, modelPick, PROG, toast,
          confirmDlg, onEvent, cleanup, ollamaGuard, journal,
          refreshModels } from "./app.js";
 
@@ -33,10 +33,14 @@ export default async function render(root) {
           idle, ollama evicts it.</p>
           <p>No GPU? It runs on CPU+RAM — same math, an order of magnitude
           slower. That's the whole difference.</p>
-          <p class="dim" style="font-size:12px">Johnny Mnemonic carried 320 GB
-          in his head and had to lose his childhood memories to make room.
-          Capacity was always a tradeoff — your GPU just makes the bargain
-          visible in real time.</p>
+          ${reel("Johnny Mnemonic", 1995, `
+            <p>80 GB in his head, 160 with a doubler, and he loads
+            <b>320</b>. The implant already cost him his childhood.</p>
+            <p><span class="reel-right">Got right:</span> capacity is a hard
+            number, and making room means evicting something.</p>
+            <p><span class="reel-wrong">Got wrong:</span> nothing leaks and nobody
+            bleeds. Overfill a GPU and layers move to slow RAM, another model
+            gets unloaded, or the load is refused.</p>`)}
         </div>
         <div class="card exp" id="pscard">
           <h3><span class="exp-tag real">REAL</span> resident now</h3>

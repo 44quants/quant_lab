@@ -3,7 +3,7 @@
    one per level, but sickness never arrives one concept at a time.
    The graduation panel glances backward at the student's own bench
    measurements — evidence they produced themselves. */
-import { QL, esc, get, labHead, synthesis, PROG, journal } from "./app.js";
+import { QL, reel, esc, get, labHead, synthesis, PROG, journal } from "./app.js";
 
 /* each case: symptoms in user language, vitals as evidence, a differential
    of diagnoses (exactly one right), and the prescription once diagnosed.
@@ -214,6 +214,14 @@ export default async function render(root) {
         <div class="big-q">You are no longer learning what these machines
         are. You are learning to be the person in the room who knows why
         they misbehave.</div>
+        ${reel("2001: A Space Odyssey", 1968, `
+          <p>HAL reports that the AE-35 unit will fail within 72 hours. The crew
+          pulls it and tests it: nothing wrong. HAL blames human error.</p>
+          <p><span class="reel-right">Got right:</span> a calm voice is not
+          evidence. The crew did what a doctor does and put the part on the bench.</p>
+          <p><span class="reel-wrong">Got wrong:</span> the motive. Your model hides
+          no secret mission. When it is confidently wrong there is a cause you can
+          measure, and that is what the six patients are for.</p>`)}
       </div>
 
       <div class="card col-7 exp">

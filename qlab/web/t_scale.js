@@ -1,6 +1,6 @@
 /* Tab 11 — Scale: the systems view. Prefill vs decode (compute vs bandwidth),
    micro-batching, concurrency economics, and Mixture-of-Experts vs dense. */
-import { QL, esc, get, post, fmt, labHead, modelPick,
+import { QL, reel, esc, get, post, fmt, labHead, modelPick,
          PROG, ollamaGuard, journal, getArch, cleanup,
          deeper, synthesis, predictHTML, wirePredict } from "./app.js";
 
@@ -88,6 +88,14 @@ export default async function render(root) {
           trick: 4-bit weights are 4× fewer bytes to read per token. And why
           batching works: feed 8 users' tokens in one pass and the same weight-read
           feeds 8 computations — nearly free throughput.</p>`)}
+        ${reel("The Matrix Reloaded", 2003, `
+          <p>Agent Smith fights one man with a hundred of himself.</p>
+          <p><span class="reel-right">Got right:</span> it is the same mind in every
+          suit. Everyone chatting with a model is talking to one file.</p>
+          <p><span class="reel-wrong">Got wrong:</span> the hundred bodies. A server
+          keeps <b>one</b> copy of the weights and gives each conversation only its
+          own notes, the KV cache. A hundred full Smiths would need a hundred GPUs;
+          the carpool test below needs one.</p>`)}
       </div>
 
       <div class="card col-7 exp">

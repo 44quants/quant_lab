@@ -28,7 +28,7 @@ from pydantic import BaseModel, field_validator
 from . import __version__, weights
 from .config import Config, ensure_token
 from .db import DB
-from .hw import detect, detect_gpus, ollama_server_env, runner_vram
+from .hw import _cached, detect, detect_gpus, ollama_server_env, runner_vram
 from .ollama import (OllamaClient, model_name_ok, registry_name, canon_name)
 
 WEB = Path(__file__).parent / "web"
@@ -513,7 +513,7 @@ def create_app(cfg: Config | None = None) -> FastAPI:
 
     @app.get("/api/hw")
     def hardware():
-        hw = detect(state.cfg)
+        hw = _cached("hw", 1.0, lambda: detect(state.cfg))   # several tabs, one probe
         env = ollama_server_env(state.cfg.ollama_conf)
         v = state.ollama.version()
         return {**hw.to_dict(),

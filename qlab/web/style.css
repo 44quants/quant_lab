@@ -994,3 +994,6 @@ td.num, th.num { text-align: right; font-family: var(--mono); white-space: nowra
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* long model names must not push a picker out of its card */
+.card select { max-width: 100%; min-width: 0; }

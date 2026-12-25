@@ -217,6 +217,8 @@ wrapper thin; the fix was a curriculum layer, now live:
   `<span class="reel-wrong">Got wrong:</span>`, how it really works.
   RULE: natural fits only, max one per unit — the wrongness must be the
   lesson, never a forced name-drop. Currently: Matrix@start (skill=file),
+  JohnnyMnemonic@hardware (capacity = eviction), Reloaded@scale (one file,
+  many KV caches), 2001@clinic (confidence isn't evidence),
   Her@chat (no continuous self), Tron@neuron (no little people),
   WarGames@grow (self-play training), Transformers@anatomy (name
   collision), Terminator@think (awakening vs scratchpad),
@@ -271,7 +273,7 @@ Rules that bind NEW material:
   what it imagined / got right / got wrong / how it really works. At most
   one per unit, never required for learning, never forced.
 - Copy nods — one- or two-sentence `dim` references woven into lesson
-  copy (TARS, Memento, HAL 9000, Three Laws, Johnny Mnemonic, "More
+  copy (TARS, Memento, HAL 9000, Three Laws, "More
   input!", Blade Runner memories, special order 939, Butlerian Jihad).
   Same discipline: the fit must be natural or it doesn't ship. Films with
   no honest fit (Enemy of the State, Back to the Future, Pi, Ghost in the

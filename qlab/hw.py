@@ -132,10 +132,16 @@ def _gpu_uuids() -> dict[str, int]:
     return idx
 
 
-def runner_procs() -> list[dict]:
+def runner_procs(max_age: float = 1.0) -> list[dict]:
     """Per (pid, gpu) rows of VRAM held by inference runner processes.
     'blob' is the --model arg basename (sha256-…) used by the ollama
-    provider for manifest mapping; standalone llama.cpp uses the pid."""
+    provider for manifest mapping; standalone llama.cpp uses the pid.
+    nvidia-smi takes ~30 ms, so requests within `max_age` share one answer;
+    pass 0 to measure."""
+    return _cached("runner_procs", max_age, _scan_runner_procs)
+
+
+def _scan_runner_procs() -> list[dict]:
     if not shutil.which("nvidia-smi"):
         return []
     idx = _cached("gpu_uuids", 60, _gpu_uuids)
