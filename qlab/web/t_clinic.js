@@ -1,4 +1,4 @@
-/* Tab — Clinic: the capstone. Six sick deployments walk in; the student
+/* Tab — Clinic: the capstone. Seven sick deployments walk in; the student
    is the doctor. Every case is a transfer task — the concepts were taught
    one per level, but sickness never arrives one concept at a time.
    The graduation panel glances backward at the student's own bench
@@ -155,6 +155,35 @@ const CASES = [
     rx: "Run the biggest model you can fit at Q4-Q6, not the biggest you can cram at Q2. The rule: quantization is a budget, and like every budget it's fine until it isn't. Measure quality honestly at each step — the file size is easy to see, the blur is not.",
     back: "anatomy", backLabel: "the quant lab",
   },
+  {
+    title: "the tiny model that takes a minute",
+    patient: "home lab, smallest model there is, big new GPU",
+    symptom: `The first question after a break takes almost a minute. The next
+      ones are instant. After ten idle minutes the model is evicted, and the
+      next question takes a minute again. It has been like this every day
+      since ollama was moved to a system service. The owner is shopping for
+      a faster SSD.`,
+    vitals: [
+      ["model file", "0.27 GB"],
+      ["load time", "~45 s, every single time"],
+      ["disk speed", "3 000 MB/s"],
+      ["VRAM", "24 GB, almost all free"],
+      ["kernel cache folder", "does not exist"],
+    ],
+    diff: [
+      { t: "the disk is too slow — reading the model takes that long",
+        fb: "Do the division: 0.27 GB at 3 000 MB/s is a tenth of a second. The disk is done before you blink and then waits 45 seconds with everyone else. A faster SSD would save nothing you could notice." },
+      { t: "the model doesn't fit, so ollama keeps shuffling layers between GPU and RAM",
+        fb: "It fits about ninety times over. And a model that spills is slow at WRITING, on every token. This one answers instantly once it is loaded." },
+      { t: "the GPU code is translated again on every load, because there is nowhere to keep the translation",
+        fb: "Correct. The driver translates the math code for this exact card, which should happen once. But the service runs as its own user, who can't create the cache folder, so the result is thrown away each time. The clue was 'every single time': a one-off job that keeps coming back means somebody is losing the result.",
+        right: true },
+      { t: "the kernel cache is too small — give it 100 GB",
+        fb: "Right organ, wrong disease. The translation for one small model is about 25 MB, and here there is no folder at all. A bigger limit on a cache that doesn't exist caches nothing." },
+    ],
+    rx: "Create a folder the ollama user owns, point CUDA_CACHE_PATH at it and restart ollama. One last slow load fills it; after that a load takes seconds. A longer keep_alive would only hide the problem until the next restart. The SSD money stays in the bank.",
+    back: "hardware", backLabel: "the slow load mystery",
+  },
 ];
 
 function vitalsHtml(vitals) {
@@ -188,11 +217,11 @@ export default async function render(root) {
 
   root.innerHTML = `<div class="lab"><div class="lab-inner">
     ${labHead("clinic", "The clinic",
-      `Six deployments walk in, all sick. Each one is real — composites of
+      `Seven deployments walk in, all sick. Each one is real — composites of
        failures people actually ship. Nobody here will ask you what a token
        is or what temperature does; the question is whether you can still
        tell when a fever is five diseases at once. You're the doctor now.
-       Diagnose all six and the course has nothing left to teach you —
+       Diagnose all seven and the course has nothing left to teach you —
        the rest is practice.`)}
 
     <div class="lab-grid">
@@ -221,11 +250,11 @@ export default async function render(root) {
           evidence. The crew did what a doctor does and put the part on the bench.</p>
           <p><span class="reel-wrong">Got wrong:</span> the motive. Your model hides
           no secret mission. When it is confidently wrong there is a cause you can
-          measure, and that is what the six patients are for.</p>`)}
+          measure, and that is what the seven patients are for.</p>`)}
       </div>
 
       <div class="card col-7 exp">
-        <h3><span class="exp-tag real">CAPSTONE</span> six patients walk in</h3>
+        <h3><span class="exp-tag real">CAPSTONE</span> seven patients walk in</h3>
         <div class="exp-hint">Read the symptoms, check the vitals, commit to
           a diagnosis. Wrong picks teach — but they're cheaper here than in
           production.</div>
@@ -285,11 +314,11 @@ export default async function render(root) {
     if (mine?.cp) ev.push(`your carpool: aggregate ratio <b>${esc(String(mine.cp.data.ratio))}×</b> — you watched batching (or its absence) with your own wall clock`);
     if (mine?.serum) ev.push(`your serum: truth <b>${(mine.serum.data.truth_conf * 100).toFixed(0)}%</b> vs lie <b>${(mine.serum.data.lie_conf * 100).toFixed(0)}%</b> confidence — you saw fluency impersonate truth`);
     g.innerHTML = `<div class="grad">
-      <div class="grad-h">all six cured — class dismissed</div>
+      <div class="grad-h">all seven cured — class dismissed</div>
       <p>You just did the thing the whole course was for: not reciting what a
       token is, but <b>reading symptoms like an engineer</b>. Notice what you
       used — memory-is-a-transcript, fluency-isn't-truth, two-speeds, batching,
-      the quantization budget, trained-in agreeableness. Six different levels,
+      the quantization budget, trained-in agreeableness, what a load waits for. Different levels,
       one integrated reflex. That's what "expert" actually means here.</p>
       ${ev.length ? `<div class="grad-ev"><div class="syn-h">and the evidence was yours:</div>
         ${ev.map(x => `<div class="syn-item"><span class="syn-check" style="color:var(--green)">✓</span>${x}</div>`).join("")}

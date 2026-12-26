@@ -208,6 +208,17 @@ def main():
         clk(d, "#mm-go")
         waitfor(d, "#mm-res .learn", 120)
         shot(d, "f-hardware-measure")
+        gated = d.execute_script("return document.getElementById('tw-go').disabled")
+        predict(d, "tw-pred", 2)
+        clk(d, "#tw-go")
+        ok = waitfor(d, "#tw-out .learn", 180)
+        # both must be real loads: ~0 s means the model was never evicted
+        secs = [float(e.text.split()[0]) for e in d.find_elements(By.CSS_SELECTOR, "#tw-out .cp-val")[:2]]
+        print(f"  load twice: gated={gated} done={ok} secs={secs}",
+              "" if len(secs) == 2 and min(secs) > 0.3 else "WARN not evicted")
+        time.sleep(1.5)
+        clk(d, "#twice h3")
+        shot(d, "f-hardware-twice")
 
         # ---- THINK: the exam duel (prediction-gated) + native dissection
         go(d, "think", wait=2.5)
@@ -383,7 +394,7 @@ def main():
             time.sleep(0.4)
             shot(d, "f-scale-race")
 
-        # ---- CLINIC: brute-force all six cases, graduation must appear
+        # ---- CLINIC: brute-force every case, graduation must appear
         go(d, "clinic", wait=2.5)
         tabs = d.find_elements(By.CSS_SELECTOR, ".case-tab")
         print("  clinic cases:", len(tabs))

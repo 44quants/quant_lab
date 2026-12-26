@@ -166,9 +166,10 @@ export default async function render(root) {
           experts' weights are read per token. The catch: <b>all</b> the weights
           must still sit in memory, and if they spill to RAM, every read crosses
           the PCIe bridge at crawling speed. Measure yours. First load of a big
-          model can take minutes — the weights physically move — and the first
-          generation after a load measures the loading, not the model, so this
-          race warms up before timing (as every honest benchmark must).</div>
+          model can take minutes, because the weights physically move. And the very
+          first answer can be over 100× slower than the next if the GPU's code still
+          has to be translated (the slow load mystery from Hardware). So this
+          race warms up before timing, as every honest benchmark must.</div>
         ${models.length ? `
         <div class="ctl-row"><label>dense</label>${modelPick("mx-dense", { value: denseDefault })}
           <label style="width:auto">${moeModels.length ? "moe" : "vs"}</label>
@@ -518,9 +519,9 @@ export default async function render(root) {
     for (const name of racers) {
       out.innerHTML = `<div class="chat-thinking">measuring ${esc(name)} — loading can take minutes, weights are physically moving <i>●</i><i>●</i><i>●</i></div>`;
       try {
-        /* warm-up first: the FIRST generation after a load is up to 15×
-           distorted — memory is still being organized. Benchmarks that
-           skip the warm-up measure the loading, not the model. */
+        /* warm-up first: with an empty CUDA kernel cache the first generation
+           compiles GPU code (measured: 17 s vs 0.12 s). With a filled one it
+           is still about 2× slower. */
         await post("/api/gen", { model: name, prompt: "hi",
           options: { num_predict: 16, temperature: 0 } });
         out.innerHTML = `<div class="chat-thinking">measuring ${esc(name)} — warmed up, now timing <i>●</i><i>●</i><i>●</i></div>`;

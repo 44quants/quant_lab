@@ -41,6 +41,9 @@ class FakeOllama:
     def unload(self, name):
         return False
 
+    def load(self, name, **kw):
+        return {}
+
 
 class Base(unittest.TestCase):
     def setUp(self):
@@ -129,6 +132,11 @@ class Http(Base):
             "model": "a", "messages": [{"role": "user", "content": "x"}]}).status_code, 502)
         self.assertEqual(self.c.post("/api/models/a/unload", headers=self.h).status_code, 502)
         self.assertEqual(self.c.post("/api/models/..%2Fx/unload", headers=self.h).status_code, 400)
+
+    def test_load_reports_its_time(self):
+        self.app.state.ql.ollama = FakeOllama()
+        r = self.c.post("/api/models/a/load", headers=self.h, json={})
+        self.assertGreaterEqual(r.json()["load_s"], 0)
 
     def test_chat_sends_lab_context(self):
         fake = self.app.state.ql.ollama = FakeOllama()

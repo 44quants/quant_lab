@@ -921,7 +921,7 @@ function about() {
         A full course: four lanes from <i>zero knowledge</i> to
         <i>reading sick deployments like an engineer</i>. Predict before
         every experiment, prove every level in the checks, break a bot's
-        rules, cure all six patients in the clinic — and nothing about
+        rules, cure all seven patients in the clinic — and nothing about
         these machines will ever feel like magic again. Everything runs
         on your own hardware; no account, no cloud, no leaving the
         building. A little cinema along the way, because Hollywood's

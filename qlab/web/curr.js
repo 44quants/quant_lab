@@ -31,7 +31,7 @@ export const TRACKS = {
     short: "capstone",
     color: "var(--green)",
     audience: "finish all three lanes first",
-    blurb: "Six sick deployments. You are the doctor. No new material — just integration.",
+    blurb: "Seven sick deployments. You are the doctor. No new material — just integration.",
   },
 };
 
@@ -467,12 +467,14 @@ export const UNITS = [
     canDo: [
       "say what lives in VRAM and why the GPU does the math",
       "load and evict real models, and measure what a load costs",
+      "tell what a slow load is really waiting for",
     ],
-    minutes: 20,
+    minutes: 25,
     quests: {
       mapped: "inspect your machine, part by part",
       loaded: "load a model for real",
       measured: "measure the VRAM cost",
+      twice: "load a model twice and compare",
       checked: "pass the level check",
     },
     check: [
@@ -513,6 +515,25 @@ export const UNITS = [
                   }
             ],
             "replay": "measure the VRAM cost"
+      },
+      {
+            "q": "A tiny model takes a minute to load, every time. The disk is fast. What is the best suspect?",
+            "options": [
+                  {
+                        "t": "the file is read very carefully, bit by bit",
+                        "fb": "Reading is dumb copying. Divide the file size by the disk speed: a tiny model is read in well under a second."
+                  },
+                  {
+                        "t": "the GPU's code is translated anew each time, because the translation isn't being kept",
+                        "fb": "Yes. It should happen once and then come from the kernel cache. 'Every time' means the cache is missing or can't be written to.",
+                        "right": true
+                  },
+                  {
+                        "t": "the model needs to wake up and think first",
+                        "fb": "Nobody is in there to wake up. A load is a program starting, a file being copied and, the first time, code being translated for your card."
+                  }
+            ],
+            "replay": "load it twice"
       }
 ],
   },
@@ -801,7 +822,7 @@ export const UNITS = [
   },
   {
     id: "clinic", track: "capstone", title: "Clinic",
-    tagline: "six sick deployments — you are the doctor",
+    tagline: "seven sick deployments — you are the doctor",
     needs: ["truth", "shape", "scale"],
     canDo: [
       "diagnose a forgetting bot as a desk problem, not a brain problem",
@@ -811,7 +832,7 @@ export const UNITS = [
     minutes: 30,
     quests: {
       diagnosed: "correctly diagnose your first patient",
-      cured: "cure all six patients",
+      cured: "cure all seven patients",
     },
   },
 ];

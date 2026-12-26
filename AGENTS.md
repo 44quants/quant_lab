@@ -2,7 +2,7 @@
 
 QuantLab is an interactive course that teaches how neural networks,
 ollama and local models really work. Motto: "Unmagic AI" — students
-progress through 14 lessons (53 quests) in 4 tracks, from total beginner
+progress through 14 lessons (54 quests) in 4 tracks, from total beginner
 (can know nothing upfront — kid-readable) to expert (diagnosing sick
 deployments in the capstone clinic), with real experiments on the local
 ollama instance.
@@ -138,9 +138,12 @@ curl -N -H "$H" :8402/api/events     # SSE: pull/measure progress
     (qwen3.5, qwen4…) burn the whole budget on hidden reasoning and the
     visible reply comes back EMPTY. Only the Think tab's dissection
     passes `think: true` deliberately.
-  - The FIRST generation after a model load is 10-15× distorted (memory
-    organization) — prefill numbers like 0.9 tok/s on a warm-capable
-    machine mean "cold", not "slow". Any timing experiment must fire a
+  - The FIRST generation after a load is distorted, mostly by CUDA
+    compiling kernels (JIT). Measured 2026-12-26 on a 3090, ollama 0.40.25,
+    smollm2:135m: empty kernel cache = load 42.6 s, first answer 17.2 s,
+    next 0.12 s; filled cache = load 2.1 s, first answer 0.21 s. File in
+    RAM or on NVMe made no difference at this size. Prefill numbers like
+    0.9 tok/s mean "cold", not "slow". Any timing experiment must fire a
     throwaway warm-up generation first (t_scale does this everywhere).
   - `ollama tok_per_s` measures decode once the sequence RUNS — it hides
     queue wait. For concurrency cost use tokens/wall-clock per user.
@@ -198,7 +201,14 @@ wrapper thin; the fix was a curriculum layer, now live:
   Generate is the exemplar). Skipping a deeper aside must cost nothing.
 - **Closing synthesis** — `synthesis(unit)` ends every lesson: "you
   can now" objectives from the manifest + onward bridging.
-- **Capstone clinic** — `t_clinic.js`, the transfer task: six sick
+- **Slow load mystery** (Hardware, `#twice`): times two loads via `load_s`
+  from `POST …/load`. Most students' caches are already filled, so the
+  usual result is "about the same"; the page then shows OUR bench numbers,
+  labelled as ours. Never clear a student's kernel cache to stage it.
+  The solution card stays closed until the run (it would spoil the
+  prediction). `readLoads()` only claims a translation below 50 MB/s;
+  above that the file cache explains the gap too, and the page says so.
+- **Capstone clinic** — `t_clinic.js`, the transfer task: seven sick
   deployments, differential diagnosis integrating all tracks.
   Graduation quotes the student's own journal measurements back at
   them (backward-glance retention wiring).

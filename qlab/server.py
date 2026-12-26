@@ -477,7 +477,7 @@ def create_app(cfg: Config | None = None) -> FastAPI:
                 "POST /api/embed": "{model, inputs[]} → vectors (if server supports)",
                 "POST /api/measure": "{name, ctx} → VRAM measurement job (SSE)",
                 "GET /api/measurements": "history",
-                "POST /api/models/{name}/load|unload": "real load / evict",
+                "POST /api/models/{name}/load|unload": "real load / evict; load returns load_s",
                 "GET /api/ps": "resident models",
                 "POST /api/models/pull": "pull from registry (SSE progress)",
                 "GET|POST /api/journal": "lab journal entries",
@@ -697,6 +697,7 @@ def create_app(cfg: Config | None = None) -> FastAPI:
         b = body or LoadBody()
         ctx = (int(max(64, min(1048576, b.ctx))) if b.ctx is not None
                else None)
+        t0 = time.monotonic()
         try:
             state.ollama.load(name, num_ctx=ctx, num_gpu=b.num_gpu,
                               num_parallel=b.num_parallel,
@@ -704,7 +705,7 @@ def create_app(cfg: Config | None = None) -> FastAPI:
                               if b.keep_alive is not None
                               else state.cfg.keep_alive,
                               timeout_s=600)
-            return {"ok": True}
+            return {"ok": True, "load_s": round(time.monotonic() - t0, 2)}
         except Exception as e:
             return JSONResponse({"error": str(e)[:300]}, 502)
 

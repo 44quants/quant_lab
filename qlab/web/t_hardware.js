@@ -1,8 +1,17 @@
 /* Tab 7 — Hardware: where models physically live. Load/unload for real,
    and measure what a load costs in VRAM. */
-import { QL, reel, esc, h, get, post, fmt, labHead, synthesis, modelPick, PROG, toast,
-         confirmDlg, onEvent, cleanup, ollamaGuard, journal,
+import { QL, reel, deeper, esc, h, get, post, fmt, labHead, synthesis, modelPick, PROG, toast,
+         confirmDlg, predictHTML, wirePredict, onEvent, cleanup, ollamaGuard, journal,
          refreshModels } from "./app.js";
+
+/* What do two load times prove? Below 50 MB/s no disk is to blame, so a big
+   gap means translated GPU code. Any faster and the file cache can explain
+   the gap too: then say so instead of guessing (sure = false). */
+export function readLoads(first, second, sizeGb) {
+  const mbs = sizeGb * 1000 / Math.max(first, 0.1), ratio = first / Math.max(second, 0.1);
+  const kind = ratio < 1.3 ? "same" : ratio < 3 ? "bit" : mbs < 50 ? "translated" : "unclear";
+  return { mbs, kind, right: { same: 0, bit: 1, translated: 2, unclear: null }[kind] };
+}
 
 export default async function render(root) {
   root.innerHTML = `<div class="lab"><div class="lab-inner">
@@ -28,8 +37,9 @@ export default async function render(root) {
           card's own fast memory — when a model loads. <b>KV cache</b> (the
           "notes" from the Anatomy tab) and compute buffers pile on top per
           context token.</p>
-          <p>Loading takes seconds — that's literally gigabytes being copied
-          from disk to GPU. After <span class="w">keep_alive</span> minutes
+          <p>Loading takes seconds: gigabytes are copied from disk to GPU. The
+          very first load can take a minute, for a reason that isn't copying —
+          the last experiment below hunts it down. After <span class="w">keep_alive</span> minutes
           idle, ollama evicts it.</p>
           <p>No GPU? It runs on CPU+RAM — same math, an order of magnitude
           slower. That's the whole difference.</p>
@@ -75,6 +85,57 @@ export default async function render(root) {
       <div class="card col-5 exp">
         <h3>measurement history</h3>
         <div id="mm-hist"><div class="dim" style="font-size:12px">…</div></div>
+      </div>
+
+      <div class="card col-7 exp" id="twice">
+        <h3><span class="exp-tag real">EXPERIMENT</span> load it twice — what is a load waiting for?</h3>
+        <div class="exp-hint">Same model, same file, two loads in a row. The lab
+          evicts it, loads it, evicts it and loads it again, with a stopwatch
+          running. The smallest model makes the clearest experiment.</div>
+        <div class="ctl-row"><label>model</label>${modelPick("tw-model")}</div>
+        ${predictHTML("tw-pred", "the second load will be…", [
+          "about the same — the same bytes have to move again",
+          "a bit faster — the file is still in RAM",
+          "many times faster — the first one did a job that never has to be done again"])}
+        <div class="btn-row"><button id="tw-go" class="primary" disabled>▶ load it twice</button>
+          <span class="dim mono" id="tw-note" style="font-size:11.5px;align-self:center"></span></div>
+        <div id="tw-out" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card col-5 learn">
+        <h2>the slow load mystery</h2>
+        <p id="tw-closed" class="dim">Case file closed. Predict and run the
+          experiment first; the solution opens when your two loads are in.</p>
+        <div id="tw-case" hidden>
+        <p>On the machine this course was built on, the smallest model
+        (0.27 GB) once needed <b>43 seconds</b> to load. The next time:
+        <b>2 seconds</b>.</p>
+        <p><b>Do the detective's division.</b> 0.27 GB in 43 seconds is 6 MB per
+        second. Even an old hard drive is 20 times faster. So the disk is innocent.</p>
+        <p><b>The culprit:</b> a GPU can't run ollama's math code as it is
+        shipped. The NVIDIA driver first <b>translates</b> it for your exact
+        card. Think of a recipe in a foreign language: translating it takes an
+        hour, cooking from the translation takes minutes.</p>
+        <p>The driver keeps the translation in a folder on disk, the
+        <span class="w">kernel cache</span>. If that folder is lost, or can't be
+        written to, it translates again. Every time.</p>
+        ${deeper("find the kernel cache on your machine", `
+          <p>NVIDIA only. The code ships as PTX, an intermediate language, and the
+          driver compiles it for your chip (JIT). The result goes to
+          <span class="w">~/.nv/ComputeCache</span> of the user that runs ollama,
+          or to <span class="w">CUDA_CACHE_PATH</span> if that is set.</p>
+          <p><b>The classic trap:</b> ollama runs as a system service whose user
+          can't create that folder. Nothing errors; every load is just slow.
+          Fix: create a folder that user owns and point
+          <span class="w">CUDA_CACHE_PATH</span> at it.</p>
+          <p><b>The tempting fix that does nothing:</b> a bigger cache. We tried
+          4 GiB and 100 GB: 2.1 and 2.2 seconds. The translation of one small
+          model is about 25 MB, and NVIDIA's documented maximum is 4 GiB anyway.</p>
+          <p><b>When it comes back:</b> a new driver, a new ollama version or a
+          new kind of model can mean one slow load again. That one is normal. Our
+          8B model still needed 31 seconds the first time, although the small one
+          was already translated.</p>`)}
+        </div>
       </div>
 
       <div class="card col-12 learn" style="text-align:center">
@@ -196,8 +257,9 @@ export default async function render(root) {
       from disk to GPU. No GPU at all? The model can live here entirely —
       same math, an order of magnitude slower.`,
     disk: `<b>Model disk — the warehouse.</b> Model files sleep here, inert.
-      "Loading" means copying gigabytes from here toward the GPU — that's why
-      it takes seconds, and why the file size you saw in Anatomy matters.`,
+      "Loading" means copying gigabytes from here toward the GPU, so the
+      file size you saw in Anatomy matters. It isn't the only wait, though:
+      the last experiment on this page finds another one.`,
     cpu: `<b>CPU — the manager.</b> Runs ollama itself, moves the data, and in
       a pinch can even do the model's math — but one lane at a time, where the
       GPU does thousands. Fine for small models, painful for big ones.`,
@@ -325,6 +387,75 @@ export default async function render(root) {
         ctx: +root.querySelector("#mm-ctx").value,
         unload_after: root.querySelector("#mm-un").checked });
     } catch (e) { mgo.disabled = false; toast(e.message, "err"); }
+  });
+
+  /* ---------------- load it twice (what does a load wait for?) ---------------- */
+  const openCase = () => { root.querySelector("#tw-case").hidden = false;
+    root.querySelector("#tw-closed").hidden = true; };
+  if (!QL.models.length || PROG.has("hardware", "twice")) openCase();   // can't run it, or did already
+  const two = { go: root.querySelector("#tw-go"), out: root.querySelector("#tw-out"),
+                note: root.querySelector("#tw-note") };
+  const twPred = wirePredict(root, "tw-pred", { onFirstPick: () => { two.go.disabled = !QL.models.length; } });
+  let gone = false;
+  cleanup(() => { gone = true; });
+
+  async function evict(name) {
+    await refreshModels();                   // the last load isn't in QL.ps yet
+    if (!QL.ps.some(p => p.name === name)) return;
+    await post(`/api/models/${encodeURIComponent(name)}/unload`, {});
+    for (let i = 0; i < 40; i++) {           // the runner takes a moment to exit…
+      await refreshModels();
+      if (!QL.ps.some(p => p.name === name)) break;
+      await new Promise(r => setTimeout(r, 500));
+    }
+    await new Promise(r => setTimeout(r, 2000));   // …and the driver to free its memory
+  }
+
+  /* our own bench, measured with an empty and a filled kernel cache */
+  const BENCH = [["never translated", 42.6], ["translated", 2.1]];
+  const loadBar = (tag, s, max) => `<div class="carprow"><span class="cp-tag">${esc(tag)}</span>
+    <span class="bar thin" style="align-self:center"><i style="width:${Math.max(1, s / max * 100)}%"></i></span>
+    <span class="cp-val"><b>${s.toFixed(1)}</b> s</span></div>`;
+
+  two.go.addEventListener("click", async () => {
+    const name = root.querySelector("#tw-model").value;
+    two.go.disabled = true; two.out.innerHTML = "";
+    const t = [];
+    try {
+      for (const nth of ["first", "second"]) {
+        two.note.textContent = "evicting…";
+        await evict(name);
+        if (gone) return;
+        two.note.textContent = `${nth} load… (up to a minute if nothing is translated yet)`;
+        t.push((await post(`/api/models/${encodeURIComponent(name)}/load`, { ctx: 4096 })).load_s);
+        if (gone) return;
+      }
+      const [a, b] = t, max = Math.max(a, b, BENCH[0][1]);
+      const { mbs, kind, right } = readLoads(a, b, QL.models.find(m => m.name === name)?.size_gb || 0);
+      const nvidia = !!hw?.gpus?.some(g => g.vendor === "nvidia" && !g.virtual);
+      two.out.innerHTML = `${loadBar("your 1st load", a, max)}${loadBar("your 2nd load", b, max)}
+        <div class="dim" style="font-size:12px;margin:10px 0 2px">our bench, smallest model, for comparison:</div>
+        ${BENCH.map(([k, s]) => loadBar(k, s, max)).join("")}
+        <div class="learn" style="margin-top:8px">Your first load moved
+          <b>${mbs.toFixed(0)} MB per second</b>. ${!nvidia
+            ? "No NVIDIA card here, so the translation on our bench doesn't apply to you. You saw the everyday waits: starting the program and reading the file."
+            : kind === "translated"
+            ? "No disk is that slow, so something else was going on: your GPU's code was being translated. You caught it live, and it is kept now."
+            : kind === "unclear"
+            ? "That can be the disk or the translation; with a file this big the numbers can't tell them apart. Try the smallest model: its file is read in no time, so any long wait must be something else."
+            : "Your GPU's code was already translated by an earlier load, so you only saw the everyday waits: starting the program, reading the file, copying it to the GPU."}</div>`;
+      twPred.verdict(right, kind === "translated" && nvidia ? "The first load left something behind on disk: the translation."
+        : right === null || right === 2 ? "A big gap, but these numbers alone can't say why."
+        : kind === "bit" ? "A small gap. Usually it's the file: the operating system keeps recently read files in RAM, which matters most for big models. With a tiny one it can be plain chance; run it again and see."
+        : !nvidia ? "The file was probably in RAM both times."
+        : "Nothing new to translate, and the file was probably in RAM both times. On a fresh machine the answer would have been the third one.");
+      openCase();
+      PROG.mark("hardware", "twice");
+      journal("hardware", "loadtwice", { model: name, first_s: a, second_s: b });
+    } catch (e) { toast(e.message, "err"); }
+    two.note.textContent = "";
+    two.go.disabled = false;
+    if (!gone) refresh();
   });
 
   async function drawHist() {

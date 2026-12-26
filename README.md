@@ -22,7 +22,7 @@ No model yet? The lab offers to pull one for you.
 
 ## The course
 
-14 lessons, 53 quests, four tracks:
+14 lessons, 54 quests, four tracks:
 
 | Track | Lessons | For |
 |---|---|---|
