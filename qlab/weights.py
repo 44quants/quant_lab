@@ -1,7 +1,9 @@
 """Real numbers out of a model file on disk.
 
 The course claims a model is "a file of numbers"; this module opens the file
-and reads some. Local GGUF only, header + a few KB of one tensor, no deps.
+and reads them: a sample for the rain, the tokenizer's own vocabulary, and
+whole tensors for the word map and the model that runs in the page
+(web/tiny.js). Local GGUF only, no deps.
 """
 from __future__ import annotations
 
@@ -9,6 +11,7 @@ import functools
 import json
 import math
 import os
+import re
 import struct
 from pathlib import Path
 from typing import Any, BinaryIO
@@ -29,14 +32,20 @@ class _Reader:
         return struct.unpack(fmt, raw)[0]
 
     def text(self) -> str:
-        return self.f.read(self.one("Q")).decode("utf-8", "replace")
+        n = self.one("Q")
+        if n > 1 << 24:                      # a damaged file, not a 16 MB word
+            raise ValueError("gguf: impossible text length")
+        return self.f.read(n).decode("utf-8", "replace")
 
-    def value(self, t: int) -> Any:
-        """A metadata value; arrays are skipped, nothing here needs them."""
+    def value(self, t: int, keep: bool = False) -> Any:
+        """A metadata value. Arrays are skipped (None), string arrays are read
+        when `keep` is set."""
         if t == 8:
             return self.text()
         if t == 9:
             et, n = self.one("I"), self.one("Q")
+            if et == 8 and keep:
+                return [self.text() for _ in range(n)]
             if et == 8:
                 for _ in range(n):
                     self.f.seek(self.one("Q"), 1)
@@ -111,40 +120,121 @@ _BLOCK = {"F32": (1, 4), "F16": (1, 2), "BF16": (1, 2),
           "Q8_0": (32, 34), "Q4_0": (32, 18), "Q4_K": (256, 144)}
 
 
+class Model:
+    """The header of one GGUF file: metadata, tensor table, where data starts."""
+
+    def __init__(self, path: str, vocab: bool = False):
+        self.path = path
+        self.meta: dict[str, Any] = {}
+        self.tensors: dict[str, dict[str, Any]] = {}
+        with open(path, "rb") as f:
+            r = _Reader(f)
+            if f.read(4) != b"GGUF":
+                raise ValueError("not a GGUF file")
+            r.one("I")
+            n_tensors, n_kv = r.one("Q"), r.one("Q")
+            for _ in range(n_kv):
+                key = r.text()
+                self.meta[key] = r.value(r.one("I"), vocab and key in (
+                    "tokenizer.ggml.tokens", "tokenizer.ggml.merges"))
+            for _ in range(n_tensors):
+                name = r.text()
+                dims = [r.one("Q") for _ in range(r.one("I"))]
+                kind, off = _TYPES.get(r.one("I")), r.one("Q")
+                size = 0
+                if kind:
+                    per, b = _BLOCK[kind]
+                    size = math.prod(dims) // per * b
+                self.tensors[name] = {"shape": dims, "type": kind, "offset": off, "bytes": size}
+            align = int(self.meta.get("general.alignment") or 32)
+            data = -(-f.tell() // align) * align
+        for t in self.tensors.values():
+            t["offset"] += data
+
+    def read(self, name: str, start: int = 0, size: int | None = None) -> bytes:
+        t = self.tensors[name]
+        with open(self.path, "rb") as f:
+            f.seek(t["offset"] + start)
+            return f.read(t["bytes"] - start if size is None else size)
+
+
+@functools.lru_cache(maxsize=8)
+def model(path: str) -> Model:
+    return Model(path)
+
+
 @functools.lru_cache(maxsize=32)
 def sample(path: str, n: int = 512) -> dict[str, Any]:
     """The first n weights of one attention matrix (blobs never change, so
     the answer is cached). Raises ValueError/OSError/struct.error on a file
     we can't make sense of."""
-    with open(path, "rb") as f:
-        r = _Reader(f)
-        if f.read(4) != b"GGUF":
-            raise ValueError("not a GGUF file")
-        r.one("I")
-        n_tensors, n_kv = r.one("Q"), r.one("Q")
-        align = 32
-        for _ in range(n_kv):
-            key = r.text()
-            val = r.value(r.one("I"))
-            if key == "general.alignment":
-                align = int(val)
-        table = []
-        for _ in range(n_tensors):
-            name = r.text()
-            dims = [r.one("Q") for _ in range(r.one("I"))]
-            table.append((name, dims, _TYPES.get(r.one("I")), r.one("Q")))
-        data = -(-f.tell() // align) * align
-        known = [t for t in table if t[2]]
-        if not known:
-            raise ValueError("no tensor in a format this lab can decode")
-        # a mid-stack attention matrix if it is readable, else anything 2-D
-        attn = [t for t in known if t[0].endswith("attn_q.weight")]
-        pick = (attn[len(attn) // 2] if attn else
-                next((t for t in known if len(t[1]) > 1), known[0]))
-        name, dims, kind, off = pick
-        per, size = _BLOCK[kind]
-        blocks = min(-(-n // per), math.prod(dims) // per)
-        f.seek(data + off)
-        vals = decode(kind, f.read(blocks * size))[:n]
-    return {"tensor": name, "shape": dims, "type": kind, "offset": data + off,
+    m = model(path)
+    known = [(k, t) for k, t in m.tensors.items() if t["type"]]
+    if not known:
+        raise ValueError("no tensor in a format this lab can decode")
+    # a mid-stack attention matrix if it is readable, else anything 2-D
+    attn = [t for t in known if t[0].endswith("attn_q.weight")]
+    name, t = (attn[len(attn) // 2] if attn else
+               next((t for t in known if len(t[1]["shape"]) > 1), known[0]))
+    per, size = _BLOCK[t["type"]]
+    blocks = min(-(-n // per), math.prod(t["shape"]) // per)
+    vals = decode(t["type"], m.read(name, 0, blocks * size))[:n]
+    return {"tensor": name, "shape": t["shape"], "type": t["type"], "offset": t["offset"],
             "values": [float(f"{v:.5g}") for v in vals]}
+
+
+# ------------------------------------------------------------ tokenizer
+
+def _byte_chars() -> dict[int, str]:
+    """GPT-2's trick: every byte gets a printable character, so a vocabulary
+    can be stored as text ("Ġ" is the space)."""
+    keep = [*range(33, 127), *range(161, 173), *range(174, 256)]
+    out, extra = {b: chr(b) for b in keep}, 256
+    for b in range(256):
+        if b not in out:
+            out[b] = chr(extra)
+            extra += 1
+    return out
+
+
+_B2C = _byte_chars()
+_C2B = {c: b for b, c in _B2C.items()}
+_L, _N = r"[^\W\d_]", r"\d"
+_SPLIT = {
+    "llama": re.compile(rf"(?i:'s|'t|'re|'ve|'m|'ll|'d)|(?:[^\r\n\w]|_)?{_L}+|{_N}{{1,3}}| ?(?:[^\s\w]|_)+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+"),
+    "gpt2": re.compile(rf"'s|'t|'re|'ve|'m|'ll|'d| ?{_L}+| ?{_N}| ?(?:[^\s\w]|_)+|\s+(?!\S)|\s+"),
+}
+
+
+class Tokenizer:
+    """Byte-pair encoding with the vocabulary stored in the model file."""
+
+    def __init__(self, path: str):
+        m = Model(path, vocab=True).meta
+        if m.get("tokenizer.ggml.model") != "gpt2" or not m.get("tokenizer.ggml.merges"):
+            raise ValueError("this model's tokenizer isn't byte-pair encoding")
+        self.tokens: list[str] = m["tokenizer.ggml.tokens"]
+        self.ids = {t: i for i, t in enumerate(self.tokens)}
+        self.rank = {tuple(p.split(" ", 1)): i for i, p in enumerate(m["tokenizer.ggml.merges"])}
+        self.split = _SPLIT["gpt2" if m.get("tokenizer.ggml.pre") in ("smollm", "gpt-2", "default", None) else "llama"]
+
+    def text(self, i: int) -> str:
+        return bytes(_C2B.get(c, 63) for c in self.tokens[i]).decode("utf-8", "replace")
+
+    def encode(self, text: str) -> list[int]:
+        out: list[int] = []
+        for word in self.split.findall(text):
+            parts = [_B2C[b] for b in word.encode()]
+            while len(parts) > 1:
+                pairs = [(self.rank.get(p, 1 << 30), i) for i, p in enumerate(zip(parts, parts[1:]))]
+                best, i = min(pairs)
+                if best == 1 << 30:
+                    break
+                parts[i:i + 2] = [parts[i] + parts[i + 1]]
+            out += [self.ids.get(p, 0) for p in parts]
+        return out
+
+
+@functools.lru_cache(maxsize=3)
+def tokenizer(path: str) -> Tokenizer:
+    return Tokenizer(path)

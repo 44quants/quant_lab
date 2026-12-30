@@ -123,6 +123,8 @@ class OllamaClient:
         """Non-streaming /api/generate. logprobs=N → top-N alternatives per token."""
         body: dict[str, Any] = {"model": model, "prompt": prompt,
                                 "stream": False, "raw": raw}
+        if not raw:
+            body["think"] = False      # short budgets: a native thinker would spend them unseen
         if options:
             body["options"] = options
         if logprobs:
@@ -143,6 +145,8 @@ class OllamaClient:
         """Streaming /api/generate — yields ollama's NDJSON objects."""
         body: dict[str, Any] = {"model": model, "prompt": prompt,
                                 "stream": True, "raw": raw}
+        if not raw:
+            body["think"] = False
         if options:
             body["options"] = options
         if logprobs:

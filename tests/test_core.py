@@ -6,13 +6,15 @@ import asyncio
 import os
 import re
 import stat
+import struct
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 from fastapi.testclient import TestClient
 
-from qlab import config
+from qlab import config, weights
 from qlab.config import Config, ensure_token
 from qlab.server import Bus, State, _clean_options, create_app
 
@@ -142,6 +144,67 @@ class Http(Base):
         fake = self.app.state.ql.ollama = FakeOllama()
         self.c.post("/api/chat", headers=self.h, json={"model": "a", "messages": [{"role": "user", "content": "x"}]})
         self.assertEqual(fake.sent[0]["num_ctx"], 8192)
+
+
+def tiny_gguf(path: Path) -> list[str]:
+    """A toy model file: 2 settings, a byte-pair vocabulary, 2 tensors."""
+    text = lambda t: struct.pack("<Q", len(t.encode())) + t.encode()
+    arr = lambda xs: struct.pack("<IIQ", 9, 8, len(xs)) + b"".join(map(text, xs))
+    tokens = [*"catsĠ", "at", "cat", "Ġcat", "Ã", "³"]
+    kv = [text("general.architecture") + struct.pack("<I", 8) + text("llama"),
+          text("tokenizer.ggml.model") + struct.pack("<I", 8) + text("gpt2"),
+          text("tokenizer.ggml.pre") + struct.pack("<I", 8) + text("smollm"),
+          text("tokenizer.ggml.tokens") + arr(tokens),
+          text("tokenizer.ggml.merges") + arr(["a t", "c at", "Ġ cat"])]
+    # shapes are stored width first: 2 numbers per row, one row per token
+    ts = [text("token_embd.weight") + struct.pack("<IQQIQ", 2, 2, len(tokens), 1, 0),
+          text("output_norm.weight") + struct.pack("<IQIQ", 1, 2, 0, 64)]
+    head = b"GGUF" + struct.pack("<IQQ", 3, len(ts), len(kv)) + b"".join(kv + ts)
+    data = struct.pack(f"<{2 * len(tokens)}e", *range(2 * len(tokens))).ljust(64, b"\0") + struct.pack("<2f", 1.5, -2)
+    path.write_bytes(head + b"\0" * (-len(head) % 32) + data)
+    return tokens
+
+
+class ModelFile(Http):
+    def setUp(self):
+        super().setUp()
+        root = Path(self._tmp.name) / "models"
+        man = root / "manifests/registry.ollama.ai/library/toy"
+        man.mkdir(parents=True)
+        (root / "blobs").mkdir()
+        (man / "1b").write_text('{"layers": [{"mediaType": "application/vnd.ollama.image.model", "digest": "sha256:aa"}]}')
+        self.file = root / "blobs/sha256-aa"
+        self.tokens = tiny_gguf(self.file)
+        env = unittest.mock.patch("qlab.server.ollama_server_env", return_value={"OLLAMA_MODELS": str(root)})
+        env.start()
+        self.addCleanup(env.stop)
+
+    def get(self, what):
+        return self.c.get(f"/api/models/toy:1b/{what}", headers=self.h)
+
+    def test_contents_and_tensors(self):
+        f = self.get("file").json()
+        self.assertEqual(f["meta"]["general.architecture"], "llama")
+        self.assertNotIn("tokenizer.ggml.tokens", f["meta"])          # huge lists stay out of the summary
+        self.assertEqual(f["tensors"]["token_embd.weight"]["shape"], [2, len(self.tokens)])
+        raw = self.get("tensor?t=token_embd.weight").content
+        self.assertEqual(struct.unpack("<4e", raw[:8]), (0, 1, 2, 3))
+        self.assertEqual(struct.unpack("<2f", self.get("tensor?t=output_norm.weight").content), (1.5, -2))
+        self.assertEqual(self.get("tensor?t=nope").status_code, 422)
+
+    def test_tokenizer_joins_pieces_and_keeps_every_byte(self):
+        cut = lambda t: [x["text"] for x in self.c.post(
+            "/api/models/toy:1b/tokenize", headers=self.h, json={"text": t}).json()["tokens"]]
+        self.assertEqual(cut("cats cat"), ["cat", "s", " cat"])
+        self.assertEqual(cut("ó"), ["\ufffd", "\ufffd"])              # one letter, two bytes, two chunks
+        self.assertEqual(len(self.get("vocab").json()["vocab"]), len(self.tokens))
+
+    def test_unreadable_files_are_an_answer_not_a_crash(self):
+        self.assertEqual(self.c.get("/api/models/other/file", headers=self.h).status_code, 404)
+        self.assertEqual(self.c.get("/api/models/toy:1b/file").status_code, 401)
+        self.file.write_bytes(b"GGUF" + b"\xff" * 40)
+        weights.model.cache_clear()
+        self.assertEqual(self.get("file").status_code, 422)
 
 
 class Plumbing(Base):

@@ -19,7 +19,7 @@ from typing import Any
 import httpx
 import uvicorn
 from fastapi import FastAPI, Request
-from fastapi.responses import (JSONResponse, RedirectResponse,
+from fastapi.responses import (JSONResponse, RedirectResponse, Response,
                                StreamingResponse)
 from pydantic import BaseModel, field_validator
 
@@ -113,6 +113,10 @@ class JournalBody(BaseModel):
     tab: str
     kind: str
     data: dict = {}
+
+
+class TokenizeBody(BaseModel):
+    text: str
 
 
 class LoginBody(BaseModel):
@@ -457,9 +461,10 @@ def create_app(cfg: Config | None = None) -> FastAPI:
             "app": "quantlab", "version": __version__,
             "motto": "Unmagic AI",
             "concepts": {
-                "tabs": "14 lessons, one hash route each: #/start #/tokens "
-                        "#/chat #/neuron #/grow #/anatomy #/generate #/hardware "
-                        "#/think #/truth #/shape #/inject #/scale #/clinic",
+                "tabs": "17 lessons, one hash route each: #/start #/tokens #/meaning "
+                        "#/chat #/neuron #/grow #/attention #/anatomy #/generate "
+                        "#/hardware #/think #/truth #/shape #/inject #/hands "
+                        "#/scale #/clinic",
                 "teach_model": "smallest installed model, used for demos",
                 "measure": "VRAM experiment — real nvidia-smi delta around "
                            "a model load",
@@ -471,6 +476,10 @@ def create_app(cfg: Config | None = None) -> FastAPI:
                 "GET /api/models": "local models + arch + resident state + teach_model",
                 "GET /api/models/{name}/arch": "architecture detail",
                 "GET /api/models/{name}/weights": "?n= → real weights read from the file",
+                "GET /api/models/{name}/file": "settings + tensor table of the file",
+                "GET /api/models/{name}/tensor": "?t=<tensor> → its raw bytes",
+                "GET /api/models/{name}/vocab": "every chunk, in id order",
+                "POST /api/models/{name}/tokenize": "{text} → the model's own chunks + ids",
                 "POST /api/chat": "{model, messages, options} → reply + metrics",
                 "POST /api/gen": "{model, prompt, options, logprobs} → text + ids + probs",
                 "POST /api/gen/stream": "same, NDJSON streamed token-by-token",
@@ -565,9 +574,8 @@ def create_app(cfg: Config | None = None) -> FastAPI:
         except Exception as e:
             return JSONResponse({"error": str(e)[:300]}, 502)
 
-    @app.get("/api/models/{name:path}/weights")
-    def model_weights(name: str, n: int = 512):
-        """The first n numbers of one attention matrix, read off the disk."""
+    def _file(name: str, fn):
+        """Run fn(path of the model's GGUF), with every failure as a clean answer."""
         if not model_name_ok(name):
             return JSONResponse({"error": "invalid name"}, 400)
         root = ollama_server_env(state.cfg.ollama_conf).get("OLLAMA_MODELS", "")
@@ -575,9 +583,50 @@ def create_app(cfg: Config | None = None) -> FastAPI:
         if not path:
             return JSONResponse({"error": "no readable model file"}, 404)
         try:
-            return weights.sample(path, max(16, min(4096, n)))
+            return fn(path)
         except (OSError, ValueError, KeyError, struct.error) as e:
             return JSONResponse({"error": f"can't read this file: {e}"[:300]}, 422)
+
+    @app.get("/api/models/{name:path}/weights")
+    def model_weights(name: str, n: int = 512):
+        """The first n numbers of one attention matrix, read off the disk."""
+        return _file(name, lambda p: weights.sample(p, max(16, min(4096, n))))
+
+    @app.get("/api/models/{name:path}/file")
+    def model_file(name: str):
+        """The file's table of contents: settings + every tensor's name and shape."""
+        def info(p):
+            m = weights.model(p)
+            return {"name": name, "tensors": m.tensors,
+                    "meta": {k: v for k, v in m.meta.items()
+                             if v is not None and not k.startswith("tokenizer.chat")}}
+        return _file(name, info)
+
+    @app.get("/api/models/{name:path}/tensor")
+    def model_tensor(name: str, t: str):
+        """One tensor's raw bytes, for the model that runs in the page."""
+        def raw(p):
+            m = weights.model(p)
+            if m.tensors[t]["bytes"] > 256 << 20:
+                raise ValueError("too big for a browser page")
+            return Response(m.read(t), media_type="application/octet-stream")
+        return _file(name, raw)
+
+    @app.get("/api/models/{name:path}/vocab")
+    def model_vocab(name: str):
+        """Every chunk the model knows, in id order."""
+        def vocab(p):
+            tok = weights.tokenizer(p)
+            return {"vocab": [tok.text(i) for i in range(len(tok.tokens))]}
+        return _file(name, vocab)
+
+    @app.post("/api/models/{name:path}/tokenize")
+    def model_tokenize(name: str, body: TokenizeBody):
+        """Text → the model's own chunks and ids, no inference."""
+        def cut(p):
+            tok = weights.tokenizer(p)
+            return {"tokens": [{"id": i, "text": tok.text(i)} for i in tok.encode(body.text[:4000])]}
+        return _file(name, cut)
 
     @app.get("/api/ps")
     def ps():
