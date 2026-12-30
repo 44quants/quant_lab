@@ -54,24 +54,24 @@ uv run qlab service [show|install|uninstall]   # systemd user unit
 
 ```bash
 TOKEN=$(cat ~/.config/quantlab/token); H="Authorization: Bearer $TOKEN"
-curl -H "$H" :8402/api/hw            # GPUs/RAM/CPU/disk + runner VRAM
-curl -H "$H" :8402/api/models        # installed + quant + resident flag
-curl -H "$H" ':8402/api/models/<name>/arch'   # GGUF-derived arch summary
-curl -H "$H" ':8402/api/models/<name>/weights?n=512'  # real weights off the disk
-curl -H "$H" -X POST :8402/api/gen --json '{"model":"smollm2:135m","prompt":"hi","options":{"num_predict":16},"logprobs":5}'
+curl -H "$H" localhost:8402/api/hw            # GPUs/RAM/CPU/disk + runner VRAM
+curl -H "$H" localhost:8402/api/models        # installed + quant + resident flag
+curl -H "$H" 'localhost:8402/api/models/<name>/arch'   # GGUF-derived arch summary
+curl -H "$H" 'localhost:8402/api/models/<name>/weights?n=512'  # real weights off the disk
+curl -H "$H" -X POST localhost:8402/api/gen --json '{"model":"smollm2:135m","prompt":"hi","options":{"num_predict":16},"logprobs":5}'
                                      # → text + token ids + top_logprobs
-curl -N -H "$H" -X POST :8402/api/gen/stream --json '{...}'   # NDJSON token stream
-curl -H "$H" -X POST :8402/api/chat --json '{"model":"smollm2:135m","messages":[{"role":"user","content":"hi"}]}'
-curl -H "$H" -X POST :8402/api/models/<name>/load --json '{"ctx":8192}'
-curl -H "$H" -X POST :8402/api/models/<name>/unload
-curl -H "$H" -X POST :8402/api/models/pull --json '{"name":"smollm2:135m"}'
-curl -H "$H" -X POST :8402/api/measure --json '{"name":"smollm2:135m","ctx":4096}'
-curl -H "$H" :8402/api/measurements | :8402/api/journal
-curl -N -H "$H" :8402/api/events     # SSE: pull/measure progress
-curl -H "$H" ':8402/api/models/<name>/file'            # settings + tensor table
-curl -H "$H" ':8402/api/models/<name>/tensor?t=token_embd.weight'  # raw bytes
-curl -H "$H" ':8402/api/models/<name>/vocab'           # every chunk, id order
-curl -H "$H" -X POST ':8402/api/models/<name>/tokenize' --json '{"text":"hi"}'
+curl -N -H "$H" -X POST localhost:8402/api/gen/stream --json '{...}'   # NDJSON token stream
+curl -H "$H" -X POST localhost:8402/api/chat --json '{"model":"smollm2:135m","messages":[{"role":"user","content":"hi"}]}'
+curl -H "$H" -X POST localhost:8402/api/models/<name>/load --json '{"ctx":8192}'
+curl -H "$H" -X POST localhost:8402/api/models/<name>/unload
+curl -H "$H" -X POST localhost:8402/api/models/pull --json '{"name":"smollm2:135m"}'
+curl -H "$H" -X POST localhost:8402/api/measure --json '{"name":"smollm2:135m","ctx":4096}'
+curl -H "$H" localhost:8402/api/measurements | localhost:8402/api/journal
+curl -N -H "$H" localhost:8402/api/events     # SSE: pull/measure progress
+curl -H "$H" 'localhost:8402/api/models/<name>/file'            # settings + tensor table
+curl -H "$H" 'localhost:8402/api/models/<name>/tensor?t=token_embd.weight'  # raw bytes
+curl -H "$H" 'localhost:8402/api/models/<name>/vocab'           # every chunk, id order
+curl -H "$H" -X POST 'localhost:8402/api/models/<name>/tokenize' --json '{"text":"hi"}'
 ```
 
 `/api/embed` exists but this ollama build (0.40.21) does not support
