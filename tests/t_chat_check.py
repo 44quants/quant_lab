@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Live click-through of the new Chat tab + letter trick. Prints PASS/FAIL per step."""
 import os
 import sys, time

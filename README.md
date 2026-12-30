@@ -7,13 +7,15 @@ ollama: no account, no cloud, no framework, no build step.
 The numbers raining behind the title are not decoration. They are real weights,
 read out of a model file on your disk. Point at one and it tells you which.
 
+![The start page: the path through the course, with real model weights falling behind the title](docs/img/start.png)
+
 ## Start
 
 You need [uv](https://docs.astral.sh/uv/), a running [ollama](https://ollama.com),
 and a browser. A GPU helps but is not required.
 
 ```bash
-git clone <repo> && cd quant_lab
+git clone https://github.com/44quants/quant_lab.git && cd quant_lab
 ollama pull smollm2:135m        # 0.3 GB, the perfect first model
 uv run qlab serve --open        # http://127.0.0.1:8402
 ```
@@ -39,6 +41,8 @@ back at you later.
 Some of it is cinema: what The Matrix, WarGames, Her, Ex Machina and friends got
 right about these machines, and what they got wrong. In *Grow* there is a WOPR
 that learns tic-tac-toe from nothing, for real, in a few seconds.
+
+![The Inject lesson: a bot told to guard a secret gives it away](docs/img/inject.png)
 
 And there is no curtain. *Anatomy* runs a real language model inside the page,
 in about 160 lines of plain JavaScript, and compares its answer with ollama's.
@@ -100,4 +104,21 @@ The browser drivers need chromium + chromedriver; `QLAB_URL` points them at a
 daemon elsewhere. FastAPI, sqlite, vanilla JS, SVG. View source is part of the
 course. Read `AGENTS.md` before adding a lesson.
 
-Siblings: [quant_fit](../quant_fit) (will it fit?) · [quant_flow](../quant_flow) (agent flows)
+Siblings: [QuantFit](https://github.com/44quants/quant_fit) (will it fit?) · [QuantFlow](https://github.com/44quants/quant_flow) (agent flows) · [QuantSieve](https://github.com/44quants/quant_sieve) (benchmarks)
+
+## Support
+
+This is a personal project, and **support is best effort**: I read issues when I
+have time, and can't promise answers, fixes or dates. Corrections are especially
+welcome: if a lesson says something wrong or confusing, please open an issue.
+
+## License
+
+Copyright (C) 2026 Krzysztof Suchcicki. QuantLab, including its lessons, is free
+software under the [GNU AGPL, version 3 or later](LICENSE): you may use, change and
+share it, also in class. If you pass on a modified version, or let others use one
+over a network, offer them its source code under the same license. It comes without
+any warranty. The films and products mentioned belong to their owners, and QuantLab
+isn't affiliated with any of them.
+
+Part of [44quants](https://github.com/44quants).

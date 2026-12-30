@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Screenshot driver — headless chromium + selenium.
 Usage: uv run python tests/shot.py [WxH] [tab...]
 e.g. `shot.py 840x700 tokens neuron` shoots at a 840px-wide window.

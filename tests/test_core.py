@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Backend tests that need neither ollama nor a GPU.
 
 uv run python -m unittest tests/test_core.py

@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Ollama client — model listing, arch metadata, chat/generate, load/unload,
 pulls, streaming passthrough. Same surface as QuantFit's, plus teaching
 endpoints (logprobs, embeddings, context ids)."""

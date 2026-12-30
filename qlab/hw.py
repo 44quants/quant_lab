@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Hardware detection — as system-agnostic as possible.
 
 Sources, in order of preference:

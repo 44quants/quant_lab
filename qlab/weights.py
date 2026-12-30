@@ -1,3 +1,5 @@
+# Copyright (C) 2026 Krzysztof Suchcicki
+# SPDX-License-Identifier: AGPL-3.0-or-later
 """Real numbers out of a model file on disk.
 
 The course claims a model is "a file of numbers"; this module opens the file
