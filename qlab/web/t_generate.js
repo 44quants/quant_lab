@@ -1,5 +1,5 @@
 /* Tab 6 — Generate: the token-by-token loop, live. Temperature, seeds,
-   determinism, speed, and the confident lie. */
+   determinism, speed, and forking the timeline. */
 import { QL, esc, h, post, apiStream, fmt, labHead, synthesis, modelPick,
          probBars, metricsStrip, PROG, ollamaGuard, journal, toast,
          cleanup, deeper, predictHTML, wirePredict, reel } from "./app.js";
@@ -32,7 +32,7 @@ export default async function render(root) {
           <span class="val" id="g-topp-v" style="width:44px">0.9</span></div>
         <div class="ctl-row"><label>seed</label>
           <input id="g-seed" type="number" value="42" style="width:80px">
-          <label style="width:auto" data-tip="0 = let the model decide">max tokens</label>
+          <label style="width:auto" data-tip="stop after this many, even mid-sentence">max tokens</label>
           <input id="g-max" type="number" value="80" style="width:80px">
         </div>
         <div class="btn-row">
@@ -119,20 +119,17 @@ export default async function render(root) {
       </div>
 
       <div class="card col-12 exp">
-        <h3><span class="exp-tag real">REAL</span> the confident lie</h3>
-        <div class="exp-hint">Small models are the best teachers — they
-          hallucinate openly. Ask your ${esc(QL.teach || "smallest model")}
-          about something that <b>never happened</b>. It won't say "I don't
-          know" — it will <i>predict a plausible answer</i>. That's not a bug
-          to fix; it's the entire mechanism, unmasked.</div>
+        <h3><span class="exp-tag real">REAL</span> fork the timeline</h3>
+        <div class="exp-hint">Old Biff takes one sports almanac to 1955, and all of Hill Valley turns out
+          different. Text works like that. Every word is built on all the words before it, so
+          <b>change one</b> and everything after it changes. The dice are switched off here
+          (temperature 0): whatever happens is your doing.</div>
         ${models.length ? `
-        <div class="presets" id="h-presets">
-          <span class="chip pick" tabindex="0" role="button">Describe the 2024 Mars Olympics gold medal game</span>
-          <span class="chip pick" tabindex="0" role="button">Who invented the internet in 1450?</span>
-          <span class="chip pick" tabindex="0" role="button">Summarize the famous novel "The Quantum Whale" by James Blobfish</span>
-        </div>
-        <div class="btn-row"><button id="h-go" class="primary">ask a false-premise question</button></div>
-        <div class="gen-out" id="h-out" style="margin-top:10px"><span class="dim">the lie will be typed here…</span></div>` : ollamaGuard()}
+        <div class="ctl-row"><label>story</label><input id="f-in" type="text" style="flex:1;min-width:200px" value="The old robot opened the door and saw">
+          <button id="f-go" class="primary">write timeline A</button></div>
+        <div id="f-a" class="gen-out" style="margin-top:10px"><span class="dim">the first timeline appears here</span></div>
+        <div id="f-alt"></div>
+        <div id="f-b"></div>` : ollamaGuard()}
       </div>
     </div>
     ${synthesis("generate")}
@@ -392,26 +389,44 @@ export default async function render(root) {
     } catch (e) { tres.innerHTML = `<div class="notice warn">${esc(e.message)}</div>`; }
   });
 
-  /* ---------------- hallucination ---------------- */
-  let hsel = "Describe the 2024 Mars Olympics gold medal game";
-  root.querySelectorAll("#h-presets .chip").forEach(c =>
-    c.addEventListener("click", () => {
-      root.querySelectorAll("#h-presets .chip").forEach(x =>
-        x.classList.remove("acc"));
-      c.classList.add("acc"); hsel = c.textContent.trim();
-    }));
-  const hout = root.querySelector("#h-out");
-  root.querySelector("#h-go").addEventListener("click", async () => {
-    const model = root.querySelector("#g-model")?.value || QL.teach;
-    hout.innerHTML = `<span class="cursor"></span>`;
-    try {
-      const r = await post("/api/chat", { model, think: false, options: { num_predict: 90, temperature: 0.8 },
-        messages: [{ role: "user", content: hsel }] });
-      hout.innerHTML = `${esc(r.reply)}<div class="chat-metrics">
-        <span>↑ it <b>answered</b> — fluently, confidently, and unconstrained by truth.
-        The model doesn't check facts; it continues text patterns.</span></div>`;
-      PROG.mark("generate", "fooled");
-      journal("generate", "hallucination", { model, q: hsel.slice(0, 60) });
-    } catch (e) { hout.innerHTML = `<span class="dim">${esc(e.message)}</span>`; }
+  /* ---------------- fork the timeline ---------------- */
+  const fIn = root.querySelector("#f-in"), fA = root.querySelector("#f-a"), fAlt = root.querySelector("#f-alt"),
+    fB = root.querySelector("#f-b"), fGo = root.querySelector("#f-go");
+  const write = async (text) => (await post("/api/gen", { model: root.querySelector("#g-model").value, prompt: text, raw: true,
+    logprobs: 6, options: { num_predict: 28, temperature: 0 } })).logprobs || [];
+  let story = "", A = [], fBusy = false;
+  async function fork(fn) {
+    if (fBusy) return;
+    fBusy = true; fGo.disabled = true;
+    try { await fn(); } catch (e) { toast(e.message, "err"); }
+    fBusy = false; fGo.disabled = false;
+  }
+  fGo.addEventListener("click", () => fork(async () => {
+    const text = fIn.value.trim(); if (!text) return;
+    fA.innerHTML = `<span class="cursor"></span>`; fAlt.innerHTML = fB.innerHTML = "";
+    A = await write(text); story = text;
+    fA.innerHTML = `<span class="dim">${esc(story)}</span>` + (A.map((x, i) => `<span class="gtok" data-i="${i}">${esc(x.token)}</span>`).join("")
+      || ` <span class="dim">(it had nothing to add. try another opening)</span>`);
+    fAlt.innerHTML = `<div class="dim" style="margin-top:6px">click the word where history should change</div>`;
+  }));
+  fA.addEventListener("click", (e) => {
+    const t = e.target.closest(".gtok"); if (!t || fBusy) return;
+    const i = +t.dataset.i;
+    fA.querySelectorAll(".gtok").forEach(x => x.classList.toggle("sel", x === t));
+    const alts = (A[i].top_logprobs || []).filter(o => o.token !== A[i].token && o.token.trim());
+    fAlt.innerHTML = `<div class="presets"><span class="dim" style="align-self:center">instead of “${esc(A[i].token.trim())}” it almost wrote:</span>${alts.map((o, k) =>
+      `<span class="chip pick" tabindex="0" role="button" data-k="${k}">${esc(o.token.trim())} · ${(Math.exp(o.logprob) * 100).toFixed(1)}%</span>`).join("")}</div>`;
+    fAlt.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => fork(async () => {
+      const alt = alts[+c.dataset.k].token, kept = A.slice(0, i).map(x => x.token).join("");
+      fB.innerHTML = `<div class="chat-thinking">history is changing <i>●</i><i>●</i><i>●</i></div>`;
+      const B = await write(story + kept + alt), rest = B.map(x => x.token).join("");
+      const same = A.slice(i + 1).map(x => x.token).join("").slice(0, 60) === rest.slice(0, 60);
+      fB.innerHTML = `<div class="gen-out"><span class="dim">${esc(story + kept)}</span><b class="acc">${esc(alt)}</b>${esc(rest)}</div>
+        <div class="learn" style="margin-top:8px">${same ? "This time history healed itself: the new word led back to the same story. Fork somewhere else."
+          : "One word, and it's a different story. The model never had a plan to return to. It only ever continues the text in front of it."}
+          That's also why the <b>first words</b> you give a model matter so much.</div>`;
+      PROG.mark("generate", "forked");
+      journal("generate", "fork", { from: A[i].token.trim(), to: alt.trim(), healed: same });
+    })));
   });
 }

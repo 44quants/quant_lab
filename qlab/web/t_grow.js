@@ -12,6 +12,76 @@ function parseSize(s) {
   return parseFloat(m[1]) * mul;
 }
 
+/* one weight, one hill, no view: gradient descent you do with your feet.
+   Two valleys on purpose, so "the nearest valley isn't always the deepest" shows up. */
+function hill(root) {
+  const $ = (s) => root.querySelector(s), svg = $("#hl-svg");
+  let flip, x, steps, seen, walk = 0, trail;
+  const f0 = (u) => 0.9 * u ** 4 - 1.5 * u ** 2 + 0.28 * u + 0.75;           // valleys near −0.95 and +0.86
+  const f = (u) => f0(flip * u), slope = (u) => (f(u + 1e-3) - f(u - 1e-3)) / 2e-3;
+  const X = (u) => 450 + u * 290, Y = (v) => 202 - Math.min(v, 2.75) * 70;
+  const deep = () => -0.95 * flip;
+  function draw() {
+    let d = "";
+    for (let u = -1.55; u <= 1.55; u += .02) d += `${d ? "L" : "M"}${X(u).toFixed(1)},${Y(f(u)).toFixed(1)}`;
+    const s = slope(x), t = Math.atan(s * 70 / 290) * -57.3;
+    svg.innerHTML = `<defs><radialGradient id="hl-g"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></radialGradient>
+        <mask id="hl-m"><rect width="900" height="220" fill="${seen ? "#fff" : "#000"}"/>${seen ? "" : `<circle cx="${X(x)}" cy="${Y(f(x))}" r="46" fill="url(#hl-g)"/>`}</mask></defs>
+      <g mask="url(#hl-m)"><path d="${d}L${X(1.55)},220L${X(-1.55)},220Z" fill="var(--bg3)"/><path d="${d}" fill="none" stroke="var(--accent)" stroke-width="2.5"/></g>
+      ${trail.map(u => `<circle cx="${X(u)}" cy="${Y(f(u)) - 4}" r="3" fill="var(--accent2)" opacity=".6"/>`).join("")}
+      <g transform="translate(${X(x)},${Y(f(x))}) rotate(${t})"><line x1="-20" x2="20" stroke="var(--yellow)" stroke-width="2"/></g>
+      <text x="${X(x)}" y="${Y(f(x)) - 8}" text-anchor="middle" font-size="24">🧙</text>
+      <text x="14" y="22" class="svg-cap">↑ more wrong</text><text x="886" y="212" text-anchor="end" class="svg-cap">the weight →</text>`;
+  }
+  const found = () => Math.abs(slope(x)) < .16 && f(x) < .62;
+  const where = () => Math.abs(x - deep()) < .3
+    ? "It's the deepest valley there is." : "But look: there's a deeper one next door. From inside the fog, you can't know. Real training lives with this too.";
+  function feel() {
+    if (found()) {
+      seen = true; draw();
+      $("#hl-say").innerHTML = `<b class="acc">Flat ground. You're in a valley</b> after ${steps} steps. ${where()}
+        You just did <b>gradient descent</b>: feel the slope, step down, repeat. Now let the machine walk.`;
+      root.querySelectorAll("[data-lr]").forEach(b => { b.disabled = false; });
+      PROG.mark("grow", "downhill");
+      return;
+    }
+    const s = slope(x);
+    $("#hl-say").innerHTML = `Step ${steps}. The ground ${Math.abs(s) < .16 ? "is flat, but you're on a <b>hilltop</b>. Any step goes down"
+      : `goes down to the <b>${s > 0 ? "left" : "right"}</b>, ${Math.abs(s) > 1.2 ? "steeply" : "gently"}`}.`;
+  }
+  const step = (d) => { if (walk || (seen && found())) return; trail.push(x);
+    const was = slope(x);
+    x = Math.max(-1.5, Math.min(1.5, x + d * .13)); steps++;
+    /* stepped right across the valley floor: slide back into it, or you'd hop over it forever */
+    if (was * d < 0 && slope(x) * d > 0) for (let i = 0; i < 60; i++) x -= .1 * slope(x);
+    draw(); feel(); };
+  function fresh() {
+    clearInterval(walk); walk = 0;
+    flip = Math.random() < .5 ? 1 : -1; x = (Math.random() < .5 ? -1 : 1) * (1.36 + Math.random() * .1);
+    steps = 0; seen = false; trail = []; draw(); feel();
+  }
+  $("#hl-l").addEventListener("click", () => step(-1));
+  $("#hl-r").addEventListener("click", () => step(1));
+  $("#hl-new").addEventListener("click", fresh);
+  root.querySelectorAll("[data-lr]").forEach(b => b.addEventListener("click", () => {
+    clearInterval(walk);
+    const lr = +b.dataset.lr;
+    x = 1.45 * Math.sign(x || 1); trail = []; steps = 0; seen = true;
+    walk = setInterval(() => {
+      trail.push(x); x = Math.max(-1.55, Math.min(1.55, x - lr * .35 * slope(x))); steps++; draw();
+      $("#hl-say").textContent = `The machine walks… step ${steps}`;
+      if (found() && Math.abs(slope(x)) < .03 || steps >= 40) {
+        clearInterval(walk); walk = 0;
+        $("#hl-say").innerHTML = found() ? `<b class="acc">Down in ${steps} steps.</b> Each step is slope × step size, so it slows down by itself near the bottom. ${where()}`
+          : lr < .1 ? "40 steps and still on the way. Small steps are safe and <b>slow</b>."
+          : "It keeps jumping <b>over</b> the valley and never settles. That's a learning rate that's too big. Try it in the garden too.";
+      }
+    }, 90);
+  }));
+  cleanup(() => clearInterval(walk));
+  fresh();
+}
+
 export default async function render(root) {
   root.innerHTML = `<div class="lab"><div class="lab-inner">
     ${labHead("grow", "Grow a neural network",
@@ -21,6 +91,19 @@ export default async function render(root) {
        "learning" ever was.`)}
 
     <div class="lab-grid">
+      <div class="card col-12 exp">
+        <h3><span class="exp-tag sim">GAME</span> the hill in the fog</h3>
+        <div class="exp-hint">Start with just <b>one</b> weight. Left and right change it. Your height is how
+          wrong the answers are, so you want to go <b>down</b>. But there's fog: you only feel the
+          slope under your feet. In Moria, Gandalf had the same problem and followed his nose. So does training.</div>
+        <svg class="hill" id="hl-svg" viewBox="0 0 900 220" role="img" aria-label="a hill in fog"></svg>
+        <div class="btn-row" style="align-items:center">
+          <button id="hl-l">◀ step left</button><button id="hl-r">step right ▶</button>
+          <span id="hl-say" class="learn" style="flex:1;min-width:220px" aria-live="polite"></span></div>
+        <div class="btn-row" style="align-items:center"><span class="dim" style="font-size:12px">or let the machine walk, with</span>
+          <button class="mini" data-lr="0.01" disabled>baby steps</button><button class="mini" data-lr="0.35" disabled>good steps</button>
+          <button class="mini" data-lr="1.2" disabled>giant steps</button><button class="mini" id="hl-new">new hill</button></div>
+      </div>
       <div class="card col-7 exp">
         <h3><span class="exp-tag real">REAL</span> the garden</h3>
         <div class="exp-hint">Colored regions = what the net predicts (the border
@@ -103,7 +186,7 @@ export default async function render(root) {
             why they work.</p>
             <p><button class="mini" data-joshua>▦ shall we play a game?</button></p>`)}
           ${deeper("how the blame is shared — the chain rule, honestly", `
-            <p>Every weight asks: <i>"how much did **I** contribute to the error,
+            <p>Every weight asks: <i>"how much did <b>I</b> contribute to the error,
             and which way should I move to shrink it?"</i> The answer is a
             derivative — and the trick that makes it computable is the chain rule
             from calculus, applied backward through the layers.</p>
@@ -306,6 +389,7 @@ export default async function render(root) {
     });
   }
   root.querySelector("#act").addEventListener("change", rebuild);
+  hill(root);
 
   /* click or scribble on the field → drop your own training points */
   let painting = false, lastPX = -1, lastPY = -1;

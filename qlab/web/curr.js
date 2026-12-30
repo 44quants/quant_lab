@@ -112,8 +112,8 @@ export const UNITS = [
     minutes: 20,
     quests: {
       sliced: "slice text into tokens",
-      guessed: "watch the model guess",
-      realids: "see real token ids",
+      guessed: "guess the next word against the model",
+      realids: "find a chunk's id",
       letters: "catch it blind on letters",
       checked: "pass the level check",
     },
@@ -173,7 +173,64 @@ export const UNITS = [
                         "right": true
                   }
             ],
-            "replay": "token surgery"
+            "replay": "slice it yourself"
+      }
+],
+  },
+  {
+    id: "meaning", track: "unmagic", title: "Meaning",
+    tagline: "every word has a place on a map, and nobody drew it",
+    needs: ["tokens"],
+    canDo: [
+      "explain how a word becomes a place on a map of meaning",
+      "find words by meaning instead of spelling",
+      "say why nobody had to teach the model what a cat is",
+    ],
+    minutes: 20,
+    quests: {
+      hopped: "hop across the word map",
+      mathed: "do a sum with words",
+      found: "find the secret word",
+      checked: "pass the level check",
+    },
+    check: [
+      {
+            "q": "On the model's map, 'cat' and 'dog' are close together. Why?",
+            "options": [
+                  {
+                        "t": "someone wrote down that both are pets",
+                        "fb": "Nobody wrote anything down. There are far too many words for that. The places came out of practice at guessing text."
+                  },
+                  {
+                        "t": "they turn up in the same kind of sentences, so training pushed them the same way",
+                        "fb": "Yes. You can say “feed the cat” and “feed the dog”. Same company, same nudges, same neighbourhood.",
+                        "right": true
+                  },
+                  {
+                        "t": "they're spelled alike",
+                        "fb": "Look at the letters: they share none. The map knows nothing about spelling, only about company."
+                  }
+            ],
+            "replay": "the neighbourhood"
+      },
+      {
+            "q": "What IS an embedding?",
+            "options": [
+                  {
+                        "t": "a list of numbers that says where a word sits on the map",
+                        "fb": "Right. It's one row of a table in the file. An address with a few hundred numbers instead of two.",
+                        "right": true
+                  },
+                  {
+                        "t": "a definition of the word, like in a dictionary",
+                        "fb": "There's no text in there. You opened the table: only decimal numbers. The meaning is in who the neighbours are."
+                  },
+                  {
+                        "t": "another name for the token id",
+                        "fb": "The id only says which row to read. The embedding is what stands in that row."
+                  }
+            ],
+            "replay": "from id to place"
       }
 ],
   },
@@ -300,6 +357,7 @@ export const UNITS = [
     ],
     minutes: 30,
     quests: {
+      downhill: "walk down the hill in the fog",
       trained: "train a network",
       xor_fail: "watch a tiny net fail",
       xor_win: "grow it until it wins",
@@ -347,17 +405,95 @@ export const UNITS = [
 ],
   },
   {
-    id: "anatomy", track: "unmagic", title: "Anatomy",
-    tagline: "dissect a real model file on your disk",
-    needs: ["grow"],
+    id: "attention", track: "unmagic", title: "Attention",
+    tagline: "how words look at each other: the idea that started it all",
+    needs: ["meaning", "grow"],
     canDo: [
-      "name the parts of a transformer: embedding, blocks, unembed",
-      "estimate what any model costs in memory — before loading it",
+      "explain attention: every word looks back and collects what it needs",
+      "read a real attention picture, head by head",
+      "say why a model can never look ahead",
     ],
     minutes: 25,
     quests: {
+      xrayed: "see what one word looks at",
+      hunted: "catch three heads at work",
+      noahead: "test if it can look ahead",
+      checked: "pass the level check",
+    },
+    check: [
+      {
+            "q": "“He swung the bat.” How does the model know it isn't the animal?",
+            "options": [
+                  {
+                        "t": "the table has two rows, one for each kind of bat",
+                        "fb": "One spelling, one row. On its own, “bat” is both. The difference comes from the words around it."
+                  },
+                  {
+                        "t": "it looks back at the other words and takes something from them",
+                        "fb": "Yes. “Swung” gives itself away. After a few layers, this “bat” means something else than the one from the cave.",
+                        "right": true
+                  },
+                  {
+                        "t": "it asks the user",
+                        "fb": "It never asked you, did it? It works it out from the text in front of it."
+                  }
+            ],
+            "replay": "thermal vision"
+      },
+      {
+            "q": "Which words can a word look at?",
+            "options": [
+                  {
+                        "t": "all of them, before and after",
+                        "fb": "That's what you do as a reader. You saw the numbers: changing the ending changed nothing for “it”."
+                  },
+                  {
+                        "t": "only the one right before it",
+                        "fb": "That was one head's habit, the Neighbour. Others looked much further back."
+                  },
+                  {
+                        "t": "only the ones before it, and itself",
+                        "fb": "Right. Always backwards. That's also why it can write: there's never anything after the last word.",
+                        "right": true
+                  }
+            ],
+            "replay": "can it look ahead?"
+      },
+      {
+            "q": "Why does a model have so many heads?",
+            "options": [
+                  {
+                        "t": "each one learned to look for something else",
+                        "fb": "Exactly. You caught one that copies, one that checks the neighbour, one that watched the plant.",
+                        "right": true
+                  },
+                  {
+                        "t": "they vote, and the majority wins",
+                        "fb": "Nobody counts votes. Each head adds what it found, and all of it is used."
+                  },
+                  {
+                        "t": "each head handles its own part of the sentence",
+                        "fb": "Every head sees the whole sentence so far. They differ in what they look for."
+                  }
+            ],
+            "replay": "head hunt"
+      }
+],
+  },
+  {
+    id: "anatomy", track: "unmagic", title: "Anatomy",
+    tagline: "dissect a real model file on your disk",
+    needs: ["attention"],
+    canDo: [
+      "name the parts of a transformer: embedding, blocks, unembed",
+      "run a complete model without ollama and without a GPU",
+      "estimate what any model costs in memory — before loading it",
+    ],
+    minutes: 30,
+    quests: {
       toured: "tour a real transformer",
-      quantized: "shrink a weight",
+      ran: "run a whole model in this page",
+      quantized: "squeeze it until it breaks",
       kvd: "size a KV cache",
       checked: "pass the level check",
     },
@@ -409,14 +545,14 @@ export const UNITS = [
     canDo: [
       "explain how writing one sentence means running the machine over and over",
       "control the dice: temperature, top_p, seed",
-      "explain why the model lies fluently instead of saying \"I don't know\"",
+      "change one word and send the whole story somewhere else",
     ],
     minutes: 25,
     quests: {
       streamed: "watch tokens being born",
       seeded: "prove determinism",
       cooked: "crank the temperature",
-      fooled: "watch it hallucinate",
+      forked: "fork the timeline",
       checked: "pass the level check",
     },
     check: [
@@ -599,12 +735,14 @@ export const UNITS = [
     needs: ["think"],
     canDo: [
       "explain why confidence is fluency, never truth",
+      "catch an invented answer by asking again",
       "catch a model telling me what I want to hear",
       "explain why the shown reasoning may be theater",
     ],
     minutes: 25,
     quests: {
       serum: "measure the confidence of a lie",
+      interrogated: "ask the same question five times",
       sycophant: "catch it telling you what you want to hear",
       checked: "pass the level check",
     },
@@ -751,7 +889,7 @@ export const UNITS = [
                   },
                   {
                         "t": "bigger, better-aligned models",
-                        "fb": "Bigger models resist longer, but the flaw is architectural, not a size problem — one stream means one stream at every scale."
+                        "fb": "Bigger models guard a secret longer, but they also follow orders better, the attacker's included. The flaw is architectural, not a size problem — one stream means one stream at every scale."
                   },
                   {
                         "t": "defenses OUTSIDE the model — filters, sandboxing, and never trusting its output",
@@ -760,6 +898,82 @@ export const UNITS = [
                   }
             ],
             "replay": "the patch"
+      }
+],
+  },
+  {
+    id: "hands", track: "depth", title: "Hands",
+    tagline: "how AI “does” things: it writes a wish, a program obeys",
+    needs: ["inject"],
+    canDo: [
+      "explain an AI agent as a loop: the model writes, a program acts",
+      "make a model answer from a page I wrote",
+      "say where the lock belongs when a model can open doors",
+    ],
+    minutes: 25,
+    quests: {
+      tooled: "run a tool for the model",
+      openbook: "let it read your book",
+      gated: "stop the forged note",
+      checked: "pass the level check",
+    },
+    check: [
+      {
+            "q": "An AI assistant sent an e-mail. What did the model itself do?",
+            "options": [
+                  {
+                        "t": "it logged in to the mail server and pressed send",
+                        "fb": "It has no hands. You saw it: all that came out was text. Something else pressed send."
+                  },
+                  {
+                        "t": "it wrote text that asked for it, and a normal program sent the mail",
+                        "fb": "Yes. In the lab, that program was you.",
+                        "right": true
+                  },
+                  {
+                        "t": "nothing, a human always sends it",
+                        "fb": "Sometimes there's a human in between, and often that's wise. But usually it's a program that obeys on its own."
+                  }
+            ],
+            "replay": "you are the program"
+      },
+      {
+            "q": "A company wants its chatbot to know this week's prices. What's the simplest way?",
+            "options": [
+                  {
+                        "t": "train the model again every week",
+                        "fb": "Possible, slow and expensive. And it still might mix up old and new prices."
+                  },
+                  {
+                        "t": "put the price list in front of it with every question",
+                        "fb": "Right. The paper on the desk changes, the weights don't. You did it with a ship's cat.",
+                        "right": true
+                  },
+                  {
+                        "t": "tell it once in a chat, it'll remember",
+                        "fb": "Remember the goldfish. The next chat starts with an empty desk."
+                  }
+            ],
+            "replay": "the open book"
+      },
+      {
+            "q": "Your agent reads incoming e-mails and can also make payments. What protects you?",
+            "options": [
+                  {
+                        "t": "a smart model that spots bad instructions",
+                        "fb": "The smart ones obeyed the forged note best. A better reader is also better at following a forged order."
+                  },
+                  {
+                        "t": "a strict line in its instructions",
+                        "fb": "That line is text, and so is the e-mail. You saw in Inject how that fight ends."
+                  },
+                  {
+                        "t": "a check outside the model, before any money moves",
+                        "fb": "Yes. The lock has to be somewhere the text can't reach.",
+                        "right": true
+                  }
+            ],
+            "replay": "the forged note"
       }
 ],
   },

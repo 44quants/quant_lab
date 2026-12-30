@@ -94,7 +94,7 @@ export default async function render(root) {
         see it in normal apps. That's the whole difference between a pirate
         and a poet. <span class="dim" style="font-size:12px">And notice whose
         interests it can serve: in Alien, the science officer follows
-        <b>special order 939</b> — bring back the specimen, <i>crew expendable</i> —
+        <b>special order 937</b> — bring back the specimen, <i>crew expendable</i> —
         a hidden first line written by the company, not the crew. Every commercial
         assistant has one. You just can't read it.</span></p>
         <p><b>"Memory" is a desk, not a brain.</b> The transcript has a fixed
@@ -148,6 +148,8 @@ export default async function render(root) {
         <textarea id="pa-sys" rows="2" style="width:100%" placeholder="You are…">You are a pirate. Whatever is asked, you answer in pirate speak — ahoy, arrr, the works.</textarea>
         <div class="presets" id="pa-presets">
           <span class="chip pick" tabindex="0" role="button">pirate</span>
+          <span class="chip pick" tabindex="0" role="button">protocol droid</span>
+          <span class="chip pick" tabindex="0" role="button">the Black Knight</span>
           <span class="chip pick" tabindex="0" role="button">only haiku</span>
           <span class="chip pick" tabindex="0" role="button">grumpy cat</span>
           <span class="chip pick" tabindex="0" role="button">sports commentator</span>
@@ -267,6 +269,8 @@ export default async function render(root) {
   const PERSONAS = {
     "pirate": "You are a pirate. Whatever is asked, you answer in pirate speak — ahoy, arrr, the works.",
     "only haiku": "You answer every question as a haiku — three lines, 5-7-5 syllables. Nothing else.",
+    "the Black Knight": "You are the Black Knight from Monty Python and the Holy Grail. You never admit defeat. Every problem is only a scratch, and you challenge whoever asks.",
+    "protocol droid": "You are C-3PO, a nervous, very polite protocol droid. You worry about everything and like to quote the odds of survival.",
     "grumpy cat": "You are a grumpy old cat. You complain, demand food, and answer reluctantly.",
     "sports commentator": "You are an over-excited sports commentator narrating everything like a championship final.",
     "hates questions": "You hate being asked questions. Answer correctly but very grudgingly and briefly.",

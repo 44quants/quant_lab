@@ -44,8 +44,9 @@ export default async function render(root) {
           <h3><span class="exp-tag sim">PUZZLE</span> build a logic gate</h3>
           <div class="exp-hint">Use only <b>x₁, x₂</b> (set w₃ ≈ 0). With inputs
             as 0/1, make the neuron fire <b>only when both inputs are on</b> —
-            that's an AND gate. Your knobs start as an OR — figure out
-            what must change, and why.</div>
+            that's an AND gate. WarGames opens with one: two officers, two keys,
+            and the missile only flies if <b>both</b> turn. Right now one key is
+            enough, which is bad news. Which knob fixes it?</div>
           <div class="btn-row">
             <button id="gate-check" class="primary">check my gate</button>
             <button class="mini" data-preset="1,1,-1.5" data-tip="sets the answer directly — the puzzle is more fun if you don't">show me: AND</button>
@@ -85,7 +86,7 @@ export default async function render(root) {
   </div></div>`;
 
   /* ---------------- state ---------------- */
-  const S = { x: [0.5, 1, 0], w: [1, 1, 0], b: -0.5, fn: "sigmoid" };
+  const S = { x: [0.5, 1, 0], w: [1, 1, 0], b: -0.5, fn: "sigmoid", shown: false };
   const svg = root.querySelector("#nsvg");
   const NS = "http://www.w3.org/2000/svg";
   const el = (t, a) => { const e = document.createElementNS(NS, t);
@@ -223,6 +224,7 @@ export default async function render(root) {
     const r = row.querySelector("input"), val = row.querySelector(".val");
     r.addEventListener("input", () => {
       d.set(+r.value); val.textContent = (+r.value).toFixed(1);
+      S.shown = false;
       PROG.mark("neuron", "played", true);
       draw();
     });
@@ -236,7 +238,7 @@ export default async function render(root) {
   root.querySelectorAll("[data-preset]").forEach(b =>
     b.addEventListener("click", () => {
       const [w1, w2, bb] = b.dataset.preset.split(",").map(Number);
-      S.w[0] = w1; S.w[1] = w2; S.w[2] = 0; S.b = bb; S.fn = "step";
+      S.w[0] = w1; S.w[1] = w2; S.w[2] = 0; S.b = bb; S.fn = "step"; S.shown = true;
       root.querySelector("#fn").value = "step";
       sliders.forEach(d => { d.r.value = d.get(); d.val.textContent = d.get().toFixed(1); });
       draw();
@@ -269,9 +271,10 @@ export default async function render(root) {
     const name = names[key] || "no classic gate — tune weights/bias and retry";
     out.innerHTML = `<div class="learn">truth table (x₁x₂ → out):
       <span class="mono acc">00→${tt[0]} 01→${tt[1]} 10→${tt[2]} 11→${tt[3]}</span>
-      <br><b>${esc(name)}</b></div>`;
-    if (key === "0,0,0,1") PROG.mark("neuron", "gate");
-    else PROG.mark("neuron", "played");
+      <br><b>${esc(name)}</b>${key === "0,0,0,1" ? (S.shown
+        ? `<br>That's our answer, though. Press OR, then find AND with your own sliders to earn the quest.`
+        : `<br>Two keys, one launch. The launch room is safe.`) : ""}</div>`;
+    if (key === "0,0,0,1" && !S.shown) PROG.mark("neuron", "gate");
   });
 
   draw();

@@ -1,6 +1,8 @@
 /* Tab 5 — Anatomy: inside a real transformer, quantization, KV cache. */
 import { QL, esc, h, fmt, labHead, synthesis, modelPick, PROG, getArch, get, deeper,
-         ollamaGuard, toast, reel } from "./app.js";
+         ollamaGuard, toast, reel, predictHTML, wirePredict, cleanup, probBars, journal, post } from "./app.js";
+import { realModel, realGuard, closeModel, heat } from "./real.js";
+import { top } from "./tiny.js";
 
 const QUANTS = [
   { k: "FP32", b: 4, note: "full precision — what training uses" },
@@ -41,25 +43,6 @@ export default async function render(root) {
         <div class="ctl-row"><label>model</label>${modelPick("a-model")}</div>
         <div class="svg-scroll"><svg class="lab-svg an-svg" id="asvg" viewBox="0 0 640 300"></svg></div>
         <div id="an-detail"></div>
-        ${deeper("attention, one level down — what the heads actually compute", `
-          <p>Each position carries a vector. Attention lets positions <i>look at
-          each other</i> — three learned projections give every position three
-          roles: a <b>query</b> (what am I looking for?), a <b>key</b> (what do I
-          advertise?), a <b>value</b> (what do I hand over if picked?).</p>
-          <p>The score of position <i>j</i> for position <i>i</i> is a dot product
-          <span class="mono" style="font-size:12px">qᵢ·kⱼ / √d</span> — high when
-          what i seeks matches what j advertises. Softmax over those scores gives
-          weights summing to 1, and position i receives the weighted sum of the
-          <b>values</b>: a soft, differentiable lookup. "Soft" because it's a
-          blend, not a choice — which is exactly why gradients can flow through
-          it during training.</p>
-          <p>Multi-head just means several of these in parallel with different
-          projections — one head may track subject→verb, another matching
-          brackets, another recency. Then the feed-forward network transforms
-          whatever attention gathered, position by position. The whole trick,
-          repeated 30-80 times: <b>gather, then transform</b>. Everything the
-          model knows lives in the projection weights — the same multiply-add
-          arithmetic from the Neuron lesson, arranged very carefully.</p>`)}
         ${reel("Transformers", 2007, `
           <p>No relation. The movie robots are alien metal with souls; the
           transformer inside your model file is the stack of identical blocks you
@@ -75,13 +58,38 @@ export default async function render(root) {
         <div class="card exp">
           <h3><span class="exp-tag sim">LAB</span> squeeze the numbers</h3>
           <div class="exp-hint">Weights are just decimals. <b>Quantization</b>
-            stores each in fewer bits — the file shrinks, quality barely moves.
-            Your models ship this way already.</div>
+            stores each in fewer bits, so the file shrinks. Your models ship
+            this way already. What it does to the answers, you'll test on the engine below.</div>
           <div class="ctl-row"><label>format</label>
             <select id="qsel">${QUANTS.map((q, i) =>
               `<option value="${i}">${q.k} — ${q.b} B/param</option>`).join("")}</select></div>
           <div class="qbits" id="qbits"></div>
           <div id="qsize"></div>
+        </div>
+      </div>
+
+      <div class="card col-12 exp">
+        <h3><span class="exp-tag real">REAL</span> start the engine</h3>
+        <div class="exp-hint" id="en-src">You've seen all the parts: the table, the neurons, attention. Put them together
+          and you get a complete language model. This one runs <b>inside this page</b>. No ollama, no GPU, just
+          a small file of JavaScript (<span class="mono">tiny.js</span>) doing the sums.</div>
+        <div class="ctl-row"><label>text</label><input id="en-in" type="text" maxlength="120" style="flex:1;min-width:200px" value="The capital of France is">
+          <button id="en-go" class="primary">run all the layers</button></div>
+        <div class="presets" id="en-pre">${["The capital of France is", "Water is made of hydrogen and", "Twinkle twinkle little", "May the Force be with"].map(t =>
+          `<span class="chip pick" tabindex="0" role="button">${t}</span>`).join("")}</div>
+        <div class="dim" id="en-say" style="font-size:12.5px;min-height:19px"></div>
+        <div class="eng" id="en-lay"></div>
+        <div id="en-res" style="margin-top:10px"></div>
+        <div id="en-sq" hidden>
+          <h3 style="margin-top:16px">now squeeze it until it breaks</h3>
+          <div class="exp-hint">Every weight here takes 16 bits, so it can have 65,536 different values. Your bigger models ship
+            with about 4 bits: only 16 values. That's <b>quantization</b>. Can a brain survive that?</div>
+          ${predictHTML("en-pred", "You throw away half of every number in the model (16 bits → 8 bits). Its answer will…",
+            ["fall apart", "hardly change", "come out exactly the same, to the last digit"])}
+          <div class="presets" id="en-bits">${[8, 5, 4, 3, 2].map(b =>
+            `<button class="mini" data-b="${b}" disabled>${b} bits<span class="dim"> · ${2 ** b} values</span></button>`).join("")}</div>
+          <div class="cmp" id="en-cmp"></div>
+          <div class="learn" id="en-les" style="margin-top:8px"></div>
         </div>
       </div>
 
@@ -291,7 +299,7 @@ export default async function render(root) {
     }
   }
   root.querySelector("#qsel").addEventListener("change", () => {
-    drawQuant(); PROG.mark("anatomy", "quantized");
+    drawQuant();
   });
 
   /* ---------------- KV lab ---------------- */
@@ -329,4 +337,85 @@ export default async function render(root) {
 
   await loadArch();
   drawQuant();
+  engine(root);
+}
+
+/* a whole model, running in the page: watch the guess form, then squeeze it */
+function engine(root) {
+  const $ = (q) => root.querySelector(q);
+  let gone = false, busy = false, base = null, M = null;
+  cleanup(() => { gone = true; if (M) M.model.bits = 16; closeModel(); });
+  const pred = wirePredict(root, "en-pred", { changeable: true, onFirstPick: () =>
+    root.querySelectorAll("#en-bits button").forEach(b => { b.disabled = false; }) });
+  const show = (id) => M.vocab[id].trim() || "␣";
+
+  async function run(text, bits) {
+    const ids = await M.ids(text), t0 = performance.now();
+    if (bits === 16) $("#en-lay").innerHTML = "";
+    M.model.bits = bits;
+    const r = await M.model.run(ids, async (l, g, mults) => {
+      $("#en-say").textContent = `layer ${l + 1} of ${M.model.L}${mults ? ` · ${(mults / 1e9).toFixed(2)} billion multiplications so far` : ""}`;
+      if (bits === 16) $("#en-lay").insertAdjacentHTML("beforeend",
+        `<div style="${heat(g.p)}" data-tip="after layer ${l + 1} its best guess is “${esc(show(g.id))}”, ${(g.p * 100).toFixed(1)}% sure"><i>layer ${l + 1}</i>${esc(show(g.id))}</div>`);
+      await new Promise(f => setTimeout(f));
+      return !gone;
+    }, bits === 16);
+    M.model.bits = 16;
+    return r && { ...r, n: ids.length, s: (performance.now() - t0) / 1000, top: top(r.logits, 5) };
+  }
+  const bars = (t) => probBars(t.map(x => ({ token: M.vocab[x.id], logprob: Math.log(x.p) })));
+  const lock = (on) => { busy = on; root.querySelectorAll("#en-go, #en-bits button").forEach(b => {
+    b.disabled = on || (b.dataset.b && pred.picked() == null); }); };
+
+  async function first() {
+    const text = $("#en-in").value.trim();
+    if (busy || !text) return;
+    lock(true); base = null; $("#en-res").innerHTML = $("#en-cmp").innerHTML = $("#en-les").innerHTML = "";
+    $("#en-say").textContent = "opening the model file…";
+    try {
+      M = await realModel();
+      const r = await run(text, 16);
+      if (gone || !r) return;
+      base = { text, top: r.top, logits: r.logits };
+      $("#en-say").innerHTML = `${r.n} chunks in, ${M.model.L} layers, <b>${(r.mults / 1e9).toFixed(1)} billion</b> multiplications, ${r.s.toFixed(1)} seconds. That's one single guess.`;
+      let o = null;
+      try { o = (await post("/api/gen", { model: M.name, prompt: text, raw: true, logprobs: 5, options: { num_predict: 1, temperature: 0 } })).logprobs?.[0]?.top_logprobs; } catch (e) {}
+      if (gone) return;
+      $("#en-res").innerHTML = `<div class="duel"><div class="duel-col"><div class="duel-h">this page</div><div class="duel-b">${bars(r.top)}</div></div>
+        <div class="duel-col"><div class="duel-h">${esc(M.name)} in ollama</div><div class="duel-b">${o ? probBars(o) : "ollama didn't answer"}</div></div></div>
+        <div class="learn" style="margin-top:8px">Read the squares from layer 1 on. Early layers guess nonsense, and the answer only forms near the end.
+          <b class="acc">Two different programs, one file, nearly the same numbers.</b> So the program isn't the magic part. There's no magic part.</div>`;
+      $("#en-sq").hidden = false;
+      PROG.mark("anatomy", "ran");
+      journal("anatomy", "engine", { text: text.slice(0, 60), answer: show(r.top[0].id), seconds: +r.s.toFixed(1) });
+    } catch (e) { $("#en-say").innerHTML = realGuard(e); }
+    finally { lock(false); }
+  }
+  async function squeeze(bits) {
+    if (busy || !base) return;
+    lock(true);
+    try {
+      const r = await run(base.text, bits);
+      if (gone || !r) return;
+      $("#en-say").textContent = "";
+      $("#en-cmp").querySelector(`[data-b="${bits}"]`)?.remove();
+      const card = `<div class="card" data-b="${bits}"><div class="cmp-h">${bits} bits · the file would be ${Math.round(100 * (bits + .5) / 16)}% of its size</div>${bars(r.top)}</div>`;
+      const after = [...$("#en-cmp").children].find(c => +c.dataset.b < bits);
+      after ? after.insertAdjacentHTML("beforebegin", card) : $("#en-cmp").insertAdjacentHTML("beforeend", card);
+      /* how much probability moved, over the words either version cares about */
+      const was = new Map(top(base.logits, 50).map(x => [x.id, x.p])), now = new Map(top(r.logits, 50).map(x => [x.id, x.p]));
+      let moved = 0; for (const id of new Set([...was.keys(), ...now.keys()])) moved += Math.abs((was.get(id) || 0) - (now.get(id) || 0)) / 2;
+      $("#en-les").innerHTML = moved < .15 ? `Only <b>${(moved * 100).toFixed(0)}%</b> of the probability moved. One weight is a tiny vote among millions, so rounding it off hardly matters.`
+        : moved < .6 ? `<b>${(moved * 100).toFixed(0)}%</b> of the probability moved. It still talks, but it's getting shaky. Bigger models stand this much better, because they have more votes.`
+        : `<b>${(moved * 100).toFixed(0)}%</b> of the probability moved. The brain is gone. The file is still full of numbers and the program still runs. What the model knew was in the <b>exact</b> numbers.`;
+      if (bits === 8) pred.verdict(moved < 1e-4 ? 2 : moved < .15 ? 1 : 0, "");
+      PROG.mark("anatomy", "quantized");
+      journal("anatomy", "squeeze", { bits, answer: show(r.top[0].id), moved_pct: +(moved * 100).toFixed(1), predicted: pred.picked() });
+    } catch (e) { $("#en-say").innerHTML = `<div class="notice warn">${esc(e.message)}</div>`; }
+    finally { lock(false); }
+  }
+  $("#en-go").addEventListener("click", first);
+  $("#en-in").addEventListener("keydown", e => { if (e.key === "Enter") first(); });
+  $("#en-pre").addEventListener("click", e => { const c = e.target.closest(".chip"); if (c && !busy) { $("#en-in").value = c.textContent; first(); } });
+  $("#en-bits").addEventListener("click", e => { const b = e.target.closest("button"); if (b) squeeze(+b.dataset.b); });
 }

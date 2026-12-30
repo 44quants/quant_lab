@@ -440,6 +440,7 @@ export function wirePredict(root, id, opts = {}) {
       const n = box.querySelector(".pred-note"); if (n) n.innerHTML = ""; },
     verdict: (correctIdx, html) => {
       box.querySelectorAll(".pred-opt").forEach(x => {
+        x.classList.remove("good", "bad");      // a second run gets a fresh verdict
         const xi = +x.dataset.i;
         if (correctIdx != null && xi === correctIdx) x.classList.add("good");
         if (xi === idx && correctIdx != null && xi !== correctIdx) x.classList.add("bad");
@@ -764,9 +765,11 @@ onEvent((ev) => {
 const ROUTES = {
   start:    () => import("./t_start.js"),
   tokens:   () => import("./t_tokens.js"),
+  meaning:  () => import("./t_meaning.js"),
   chat:     () => import("./t_chat.js"),
   neuron:   () => import("./t_neuron.js"),
   grow:     () => import("./t_grow.js"),
+  attention: () => import("./t_attention.js"),
   anatomy:  () => import("./t_anatomy.js"),
   generate: () => import("./t_generate.js"),
   hardware: () => import("./t_hardware.js"),
@@ -774,6 +777,7 @@ const ROUTES = {
   truth:    () => import("./t_truth.js"),
   shape:    () => import("./t_shape.js"),
   inject:   () => import("./t_inject.js"),
+  hands:    () => import("./t_hands.js"),
   scale:    () => import("./t_scale.js"),
   clinic:   () => import("./t_clinic.js"),
 };

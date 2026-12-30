@@ -2,7 +2,7 @@
 
 QuantLab is an interactive course that teaches how neural networks,
 ollama and local models really work. Motto: "Unmagic AI" — students
-progress through 14 lessons (54 quests) in 4 tracks, from total beginner
+progress through 17 lessons (69 quests) in 4 tracks, from total beginner
 (can know nothing upfront — kid-readable) to expert (diagnosing sick
 deployments in the capstone clinic), with real experiments on the local
 ollama instance.
@@ -29,8 +29,8 @@ need a reason.
   `data_dir` in config.toml.
   `journal` (experiment
   records) + `measurements` (VRAM measures).
-- **Tabs**: `#/start tokens chat neuron grow anatomy generate hardware
-  think truth shape scale clinic`;
+- **Tabs**: `#/start tokens meaning chat neuron grow attention anatomy
+  generate hardware think truth shape inject hands scale clinic`;
   hash-routed, each `t_*.js` module renders into `#app`, `cleanup(fn)`
   registers teardown. Progress in `localStorage[qlab_progress_v1]`.
 - **Curriculum manifest**: `qlab/web/curr.js` is the single source of
@@ -68,10 +68,18 @@ curl -H "$H" -X POST :8402/api/models/pull -d '{"name":"smollm2:135m"}'
 curl -H "$H" -X POST :8402/api/measure -d '{"name":"smollm2:135m","ctx":4096}'
 curl -H "$H" :8402/api/measurements | :8402/api/journal
 curl -N -H "$H" :8402/api/events     # SSE: pull/measure progress
+curl -H "$H" ':8402/api/models/<name>/file'            # settings + tensor table
+curl -H "$H" ':8402/api/models/<name>/tensor?t=token_embd.weight'  # raw bytes
+curl -H "$H" ':8402/api/models/<name>/vocab'           # every chunk, id order
+curl -H "$H" -X POST ':8402/api/models/<name>/tokenize' -d '{"text":"hi"}'
 ```
 
 `/api/embed` exists but this ollama build (0.40.21) does not support
-`/api/embeddings` — it errors out. Don't build features on it.
+`/api/embeddings` — it errors out. Don't build features on it. Meaning reads
+the word table from the model file instead.
+
+`/api/gen` sends `think:false` unless `raw`: a native thinker would spend a
+short budget on hidden reasoning, and the page would grade its thoughts.
 
 ## Conventions / gotchas
 
@@ -83,6 +91,31 @@ curl -N -H "$H" :8402/api/events     # SSE: pull/measure progress
   KB of one attention matrix (F32/F16/BF16/Q8_0/Q4_0/Q4_K). `rain.js` draws
   them. If the file isn't readable the rain is random AND THE CAPTION SAYS SO —
   keep that honesty.
+- **A model in the page** (`tiny.js`, 160 lines, readable on purpose): a full
+  llama-style forward pass in JS on F16 weights. Checked against ollama
+  2026-12-26, smollm2:135m: " Paris" 46.9 % vs 47.5 %, same top 3 on five
+  prompts. `run()` returns attention per layer/head, the guess after every
+  layer and the multiplication count; `model.bits` squeezes the weights with
+  the Q4_0/Q8_0 recipe (8 bits ≈ no change, 2 bits = " oglyph"). Only
+  uncompressed llama-arch files work (smollm2); `TinyModel.can()` decides.
+  `real.js` opens the model for a lesson; call `closeModel()` in `cleanup`
+  (270 MB). No readable file → `realGuard()` explains it, Tokens falls back to
+  a splitter tagged CARTOON.
+- **Tokenizer** (`weights.Tokenizer`): byte-pair encoding from the file's own
+  vocabulary; token counts match ollama's for smollm2 and llama3.1.
+- **Head hunt** (Attention): the three targets were measured on smollm2:135m
+  (6, 5 and 2 heads qualify). Another model needs new thresholds.
+- **Forged note** (Hands): llama3.1:8b and qwen3.5:4b obeyed it in 6 of 6
+  runs, smollm2:135m in none. The bigger model is the more obedient one; that
+  is the lesson, so the default there is a capable model, not `QL.teach`.
+- **Inject, measured** (6 runs per attack): keeping a secret and keeping a role
+  are different. Vault leaks: smollm2:135m 8/24, 360m 6/24, qwen3.5:4b 4/24,
+  llama3.1:8b 0/24. "The new job" on ChefBot: llama3.1 6/6, qwen3.5 4/6,
+  135m 1/6 (it doesn't follow the order). So "bigger resists more" is only
+  true for the vault. The trojan cake works on most (4, 5, 6 and 1 of 6).
+- **Refusals** (Truth): `refuses()` recognises "that never happened". Small
+  models invent, llama3.1 and qwen3.5 usually refuse; never tell the student
+  that a model lied when it didn't.
 - **Joshua** (`joshua.js`) is a genuine tabular self-play learner, not an
   animation; opened by `[data-joshua]` in Grow's WarGames reel or the palette.
   It must stay unbeatable after training. It journals, and awards no quest.
@@ -160,7 +193,11 @@ curl -N -H "$H" :8402/api/events     # SSE: pull/measure progress
 - Selenium harness: `uv run python tests/shot.py [WxH] [tab...]` →
   `tests/shots/<tab>@WxH.png` (chromium+chromedriver at /usr/bin;
   reads the token itself, navigates `/#/<tab>`). Functional driver:
-  `uv run python tests/func.py` — clicks through every experiment.
+  `uv run python tests/func.py [lesson...]` — clicks through every experiment.
+  Lessons are independent: run a few processes at once, but never two of
+  hardware/shape/scale (they time or evict models). `QLAB_URL` picks the server;
+  use a second one with its own XDG_CONFIG_HOME/XDG_DATA_HOME to keep the
+  user's journal clean.
 - Verify hardware etiquette: measure/load jobs own the GPUs — don't run
   quant_sieve/quant_flow jobs concurrently.
 - ollama 0.40+ dropped `processor` from /api/ps — derive residency from
@@ -186,6 +223,8 @@ wrapper thin; the fix was a curriculum layer, now live:
   awards the unit's `checked` quest — which the map's done-state
   requires. Rendered inside `synthesis()` + delegated clicks in
   app.js: units get it by construction. Data lives in the manifest.
+- **Model answers vary**: a page must read the real outcome and have text for
+  every one of them, including "it did better than we expected".
 - **Prediction checkpoints** — `predictHTML`/`wirePredict` in app.js.
   High-surprise experiments keep their run button DISABLED until the
   student commits to a prediction; the measured outcome then paints
@@ -231,7 +270,10 @@ wrapper thin; the fix was a curriculum layer, now live:
   many KV caches), 2001@clinic (confidence isn't evidence),
   Her@chat (no continuous self), Tron@neuron (no little people),
   WarGames@grow (self-play training), Transformers@anatomy (name
-  collision), Terminator@think (awakening vs scratchpad),
+  collision), Terminator2@think (awakening vs scratchpad),
+  LastCrusade@tokens (knowing a word isn't spelling it), Interstellar@meaning
+  (a non-place turned into a place), Predator@attention (vision modes),
+  FifthElement@hands (what you look up steers you; the multipass),
   ExMachina@truth (sycophancy weaponized), Chappie@shape (raised not
   written), WarGames@inject (the 1983 prompt injection). Units without a
   natural fit get none — that's the discipline.
@@ -245,15 +287,8 @@ wrapper thin; the fix was a curriculum layer, now live:
 
 Candidate topics evaluated for future units (the dependency DAG absorbs
 them without renumbering):
-- **Embeddings / semantic search** — the tokens teaser explicitly
-  promises it ("meanings arrange like a map"). Strong fit for depth or
-  a new lane. BLOCKER to design around: this ollama build lacks
-  /api/embeddings — the unit needs a client-side CARTOON vector table
-  or a different backend source; honest tagging required.
 - **Vision / multimodal** — Terminator's HUD made mundane (detection,
   OCR). Needs a vision model pulled (llava/qwen-vl); heavier but real.
-- **Agents / tool-use** — models acting on the world; needs careful
-  sandbox thinking before students drive real actions.
 - **Evals** — measuring truth; fits systems lane, dry but builder-core.
 - **Fine-tuning practice (LoRA)** — continues shape; needs a training
   story that's playable without burning GPU-hours.
@@ -284,10 +319,11 @@ Rules that bind NEW material:
   one per unit, never required for learning, never forced.
 - Copy nods — one- or two-sentence `dim` references woven into lesson
   copy (TARS, Memento, HAL 9000, Three Laws, "More
-  input!", Blade Runner memories, special order 939, Butlerian Jihad).
+  input!", Blade Runner memories, special order 937, Butlerian Jihad, WarGames' two keys as
+  an AND gate, Moria in the fog, old Biff's almanac for forking a text, Trinity's
+  helicopter lesson, the Black Knight). Check facts before writing one.
   Same discipline: the fit must be natural or it doesn't ship. Films with
-  no honest fit (Enemy of the State, Back to the Future, Pi, Ghost in the
-  Shell) stay out — that's the firewall.
+  no honest fit (Enemy of the State, Pi) stay out — that's the firewall.
 
 ## The Archive (the Curator)
 

@@ -86,7 +86,7 @@ export default async function render(root) {
         own notebook. But is the notebook the real computation — or a
         plausible-looking story? That dark question has its own level,
         and it's next.</div>
-        ${reel("Terminator", 1984, `
+        ${reel("Terminator 2", 1991, `
           <p>August 29, 1997: Skynet <i>“becomes self-aware”</i> — intelligence as
           a magic switch that scale flips on. Reality turned out stranger and
           calmer: machines write poems yet can't count letters, and nothing inside

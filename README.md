@@ -22,12 +22,12 @@ No model yet? The lab offers to pull one for you.
 
 ## The course
 
-14 lessons, 54 quests, four tracks:
+17 lessons, 69 quests, four tracks:
 
 | Track | Lessons | For |
 |---|---|---|
-| **Unmagic** | Start · Tokens · Chat · Neuron · Grow · Anatomy · Generate · Hardware | everyone, zero knowledge needed |
-| **Depth** | Think · Truth · Shape · Inject | the curious |
+| **Unmagic** | Start · Tokens · Meaning · Chat · Neuron · Grow · Attention · Anatomy · Generate · Hardware | everyone, zero knowledge needed |
+| **Depth** | Think · Truth · Shape · Inject · Hands | the curious |
 | **Systems** | Scale | builders |
 | **Capstone** | Clinic | whoever finished the rest |
 
@@ -39,6 +39,9 @@ back at you later.
 Some of it is cinema: what The Matrix, WarGames, Her, Ex Machina and friends got
 right about these machines, and what they got wrong. In *Grow* there is a WOPR
 that learns tic-tac-toe from nothing, for real, in a few seconds.
+
+And there is no curtain. *Anatomy* runs a real language model inside the page,
+in about 160 lines of plain JavaScript, and compares its answer with ollama's.
 
 ## Keys
 
