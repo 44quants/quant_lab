@@ -121,4 +121,4 @@ over a network, offer them its source code under the same license. It comes with
 any warranty. The films and products mentioned belong to their owners, and QuantLab
 isn't affiliated with any of them.
 
-Part of [44quants](https://github.com/44quants).
+Part of [44quants](https://44quants.com).
