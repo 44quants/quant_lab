@@ -934,7 +934,7 @@ function about() {
         JavaScript, no build step, no framework — view source and read every
         line. The machine is yours; so is the lens.</div>
       <div class="ab-c">siblings: quant_fit&nbsp;(sizing) · quant_flow&nbsp;(agents) · quant_sieve&nbsp;(bench)</div>
-      <div class="ab-c"><a href="https://github.com/44quants/quant_lab" target="_blank" rel="noopener">source code</a> (AGPL)</div>
+      <div class="ab-c">© <a class="inline" href="https://44quants.com" target="_blank" rel="noopener">44quants</a> · <a class="inline" href="https://github.com/44quants/quant_lab" target="_blank" rel="noopener">source code</a> (AGPL)</div>
     </div>`, [{ label: "back to the lab", cls: "primary" }]);
 }
 
